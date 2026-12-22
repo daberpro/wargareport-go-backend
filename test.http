@@ -1,0 +1,123 @@
+@host=127.0.0.1:8080
+
+### Get users
+GET /users
+Authorization: hello
+Host: {{host}}
+
+### Get user by email - existing
+GET /users/dev@priemman.my.id
+Host: {{host}}
+
+### Get user by email - not found
+GET /users/notfound@example.com
+Host: {{host}}
+
+### Register user
+POST /auth/register
+Host: {{host}}
+Content-Type: application/json
+
+{
+    "name": "Priemman dev",
+    "email": "dev@priemman.my.id",
+    "password": "test123"
+}
+
+### Register duplicate email
+POST /users/register
+Host: {{host}}
+Content-Type: application/json
+
+{
+    "name": "Another user",
+    "email": "dev@priemman.my.id",
+    "password": "another123"
+}
+
+### Register another user
+POST /users/register
+Host: {{host}}
+Content-Type: application/json
+
+{
+    "name": "Test User",
+    "email": "test@example.com",
+    "password": "password123"
+}
+
+### Login - valid credentials
+POST /users/login
+Host: {{host}}
+Content-Type: application/json
+
+{
+    "email": "dev@priemman.my.id",
+    "password": "test123"
+}
+
+### Login - wrong password
+POST /users/login
+Host: {{host}}
+Content-Type: application/json
+
+{
+    "email": "dev@priemman.my.id",
+    "password": "wrongpassword"
+}
+
+### Login - unknown email
+POST /users/login
+Host: {{host}}
+Content-Type: application/json
+
+{
+    "email": "unknown@example.com",
+    "password": "test123"
+}
+
+### Update user name
+PATCH /users/dev@priemman.my.id
+Host: {{host}}
+Content-Type: application/json
+
+{
+    "name": "Priemman Developer"
+}
+
+### Update user - same name
+PATCH /users/dev@priemman.my.id
+Host: {{host}}
+Content-Type: application/json
+
+{
+    "name": "Priemman Developer"
+}
+
+### Update user - empty body
+PATCH /users/dev@priemman.my.id
+Host: {{host}}
+Content-Type: application/json
+
+{}
+
+### Update user - not found
+PATCH /users/notfound@example.com
+Host: {{host}}
+Content-Type: application/json
+
+{
+    "name": "Unknown User"
+}
+
+### Delete user
+DELETE /users/test@example.com
+Host: {{host}}
+
+### Delete user - not found
+DELETE /users/notfound@example.com
+Host: {{host}}
+
+### Verify deletion
+GET /users/test@example.com
+Host: {{host}}
