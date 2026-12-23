@@ -270,17 +270,17 @@ func (rr *ReportRepository) GetReportByID(ctx context.Context, id string) (model
 	return report, nil
 }
 
-func (rr *ReportRepository) UpdateReportByID(ctx context.Context, id string, officerID *string, reportStatus string) *apierrors.Error {
+func (rr *ReportRepository) UpdateReportByID(ctx context.Context, id string, statusBody dtos.ReportStatusRequestBody) *apierrors.Error {
 	const query = `
 		UPDATE reports
 		SET
-			officer_id = CASE WHEN $1::UUID IS NOT NULL THEN $1 ELSE officer_id END,
+			officer_id = CASE WHEN $1 != '' IS NOT NULL THEN $1 ELSE officer_id END,
 			report_status = CASE WHEN $2 != '' THEN $2 ELSE report_status END,
 			updated_at = NOW()
 		WHERE id = $3
 	`
 
-	tag, err := rr.dbconn.Exec(ctx, query, officerID, reportStatus, id)
+	tag, err := rr.dbconn.Exec(ctx, query, statusBody.OfficerId, statusBody.ReportStatus, id)
 	if err != nil {
 		log.Println(err.Error())
 		return apierrors.ErrorInternalServer

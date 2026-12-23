@@ -22,7 +22,7 @@ func NewOfficerRepository(dbconn *pgxpool.Pool) *OfficerRepository {
 	}
 }
 
-func (or *OfficerRepository) CreateOfficer(ctx context.Context, officerBody dtos.OfficerRquestBody) *apierrors.Error {
+func (or *OfficerRepository) CreateOfficer(ctx context.Context, officerBody dtos.OfficerRequestBody) *apierrors.Error {
 
 	const query = `
 		INSERT INTO officers (
@@ -210,7 +210,7 @@ func (or *OfficerRepository) GetAllOfficers(ctx context.Context) ([]models.Offic
 	return officers, nil
 }
 
-func (or *OfficerRepository) UpdateOfficerByID(ctx context.Context, officerBody dtos.OfficerRquestBody, id string) *apierrors.Error {
+func (or *OfficerRepository) UpdateOfficerByID(ctx context.Context, officerBody dtos.OfficerRequestBody, id string) *apierrors.Error {
 
 	const query = `
 		UPDATE officers

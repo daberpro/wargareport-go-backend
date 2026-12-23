@@ -61,7 +61,7 @@ func (as *AgencyService) GetAllAgencies(ctx context.Context) (abs []dtos.AgencyR
 	return
 }
 
-func (as *AgencyService) RegisterNewAgency(ctx context.Context, agencyBody dtos.AgencyRequestBody) *apierrors.Error {
+func (as *AgencyService) AddNewAgency(ctx context.Context, agencyBody dtos.AgencyRequestBody) *apierrors.Error {
 	return as.ar.CreateAgency(ctx, agencyBody)
 }
 

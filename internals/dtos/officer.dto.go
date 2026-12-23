@@ -1,6 +1,6 @@
 package dtos
 
-type OfficerRquestBody struct {
+type OfficerRequestBody struct {
 	AccountId   string `json:"account_id"`
 	Fullname    string `json:"fullname"`
 	AgencyId    string `json:"agency_id"`

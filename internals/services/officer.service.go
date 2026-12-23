@@ -87,11 +87,11 @@ func (os *OfficerService) GetOfficerByID(ctx context.Context, id string) (orb dt
 	return
 }
 
-func (os *OfficerService) UpdateOfficerByID(ctx context.Context, officerBody dtos.OfficerRquestBody, id string) *apierrors.Error {
+func (os *OfficerService) UpdateOfficerByID(ctx context.Context, officerBody dtos.OfficerRequestBody, id string) *apierrors.Error {
 	return os.or.UpdateOfficerByID(ctx, officerBody, id)
 }
 
-func (os *OfficerService) AddNewOfficer(ctx context.Context, officerBody dtos.OfficerRquestBody) *apierrors.Error {
+func (os *OfficerService) AddNewOfficer(ctx context.Context, officerBody dtos.OfficerRequestBody) *apierrors.Error {
 	return os.or.CreateOfficer(ctx, officerBody)
 }
 

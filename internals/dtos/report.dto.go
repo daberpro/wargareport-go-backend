@@ -19,15 +19,20 @@ type ReportRequestBody struct {
 	Priority     string                `json:"priority"`
 	Evidences    []EvidenceRequestBody `json:"evidences"`
 	Upvotes      uint64                `json:"upvotes"`
-	OfficerId    *OfficerResponseBody  `json:"officer_id"`
+	OfficerId    string                `json:"officer_id"`
 }
 
-type Report struct {
+type ReportStatusRequestBody struct {
+	ReportStatus string `json:"report_status"`
+	OfficerId    string `json:"officer_id"`
+}
+
+type ReportResponseBody struct {
 	ID           string                 `json:"id"`
 	Title        string                 `json:"title"`
 	Details      string                 `json:"details"`
 	IsAnon       bool                   `json:"is_anon"`
-	District     *string                `json:"district"`
+	District     string                 `json:"district"`
 	Street       string                 `json:"street"`
 	Coordinate   Coordinate             `json:"coordinate"`
 	EmailAlert   bool                   `json:"email_alert"`
