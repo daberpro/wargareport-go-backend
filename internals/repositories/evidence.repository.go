@@ -4,8 +4,8 @@ import (
 	"context"
 	"log"
 
-	"github.com/daberpro/warga-report-go-backend/internals/apierrors"
-	"github.com/daberpro/warga-report-go-backend/internals/dtos"
+	"github.com/daberpro/wargareport-go-backend/internals/apierrors"
+	"github.com/daberpro/wargareport-go-backend/internals/dtos"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

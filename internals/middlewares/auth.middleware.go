@@ -3,7 +3,7 @@ package middlewares
 import (
 	"net/http"
 
-	"github.com/daberpro/warga-report-go-backend/internals/dtos"
+	"github.com/daberpro/wargareport-go-backend/internals/dtos"
 	"github.com/gin-gonic/gin"
 )
 

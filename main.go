@@ -5,8 +5,8 @@ import (
 	"log"
 	"os"
 
-	"github.com/daberpro/warga-report-go-backend/internals/configs"
-	"github.com/daberpro/warga-report-go-backend/internals/routers"
+	"github.com/daberpro/wargareport-go-backend/internals/configs"
+	"github.com/daberpro/wargareport-go-backend/internals/routers"
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
 )

@@ -1,7 +1,7 @@
 package routers
 
 import (
-	"github.com/daberpro/warga-report-go-backend/internals/middlewares"
+	"github.com/daberpro/wargareport-go-backend/internals/middlewares"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 )

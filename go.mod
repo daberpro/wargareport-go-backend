@@ -1,4 +1,4 @@
-module github.com/daberpro/warga-report-go-backend
+module github.com/daberpro/wargareport-go-backend
 
 go 1.27.4
 
