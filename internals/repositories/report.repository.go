@@ -77,28 +77,149 @@ func (rr *ReportRepository) CreateReport(ctx context.Context, reportBody dtos.Re
 	return nil
 }
 
+func (rr *ReportRepository) GetAllReports(ctx context.Context) ([]models.Report, *apierrors.Error) {
+
+	const query = `
+		SELECT
+			r.id,
+			r.title,
+			r.details,
+			r.is_anon,
+			r.district,
+			r.street,
+			r.coordinate,
+			r.email_alert,
+			r.sms_alert,
+			r.report_status,
+			r.created_at,
+			r.updated_at,
+			
+			c.category_id,
+			c.name,
+			c.sla,
+			c.label,
+
+			ag.id AS "agency_id",
+			ag.name AS "agency_name",
+			ag.jurisdiction,
+			ag.hotline,
+			ag.email,
+			ag.address,
+			ag.avg_response_time,
+
+			u.fullname,
+			u.phone,
+			u.nik,
+			u.avatar,
+			
+			r.officer_id,
+			r.priority
+
+		FROM reports r
+		JOIN categories ca
+		JOIN users u
+		JOIN agencies ag
+		LIMIT 20
+	`
+
+	rows, err := rr.dbconn.Query(ctx, query)
+	if err != nil {
+		log.Println(err.Error())
+		return []models.Report{}, apierrors.ErrorInternalServer
+	}
+	defer rows.Close()
+
+	reports := make([]models.Report, 0, 20)
+	for rows.Next() {
+
+		var report models.Report
+		if err := rows.Scan(
+			&report.ID,
+			&report.Title,
+			&report.Details,
+			&report.IsAnon,
+			&report.District,
+			&report.Street,
+			&report.Coordinate,
+			&report.EmailAlert,
+			&report.SMSAlert,
+			&report.ReportStatus,
+			&report.CreatedAt,
+			&report.UpdatedAt,
+
+			&report.Category.ID,
+			&report.Category.Name,
+			&report.Category.SLA,
+			&report.Category.Label,
+
+			&report.Category.Agency.ID,
+			&report.Category.Agency.Name,
+			&report.Category.Agency.Jurisdiction,
+			&report.Category.Agency.Hotline,
+			&report.Category.Agency.Email,
+			&report.Category.Agency.Address,
+			&report.Category.Agency.AvgResponseTime,
+
+			&report.User.Fullname,
+			&report.User.Phone,
+			&report.User.NIK,
+			&report.User.Avatar,
+
+			&report.Officer,
+			&report.Priority,
+		); err != nil {
+			log.Println(err.Error())
+			return []models.Report{}, apierrors.ErrorInternalServer
+		}
+		reports = append(reports, report)
+	}
+
+	return reports, nil
+}
+
 func (rr *ReportRepository) GetReportByID(ctx context.Context, id string) (models.Report, *apierrors.Error) {
 	var report models.Report
 
 	const query = `
 		SELECT
-			id,
-			title,
-			details,
-			is_anon,
-			district,
-			street,
-			coordinate,
-			email_alert,
-			sms_alert,
-			report_status,
-			created_at,
-			updated_at,
-			category_id,
-			user_id,
-			officer_id,
-			priority
-		FROM reports
+			r.id,
+			r.title,
+			r.details,
+			r.is_anon,
+			r.district,
+			r.street,
+			r.coordinate,
+			r.email_alert,
+			r.sms_alert,
+			r.report_status,
+			r.created_at,
+			r.updated_at,
+			
+			c.category_id,
+			c.name,
+			c.sla,
+			c.label,
+
+			ag.id AS "agency_id",
+			ag.name AS "agency_name",
+			ag.jurisdiction,
+			ag.hotline,
+			ag.email,
+			ag.address,
+			ag.avg_response_time,
+
+			u.fullname,
+			u.phone,
+			u.nik,
+			u.avatar,
+			
+			r.officer_id,
+			r.priority
+
+		FROM reports r
+		JOIN categories ca
+		JOIN users u
+		JOIN agencies ag
 		WHERE id = $1
 	`
 
@@ -115,9 +236,26 @@ func (rr *ReportRepository) GetReportByID(ctx context.Context, id string) (model
 		&report.ReportStatus,
 		&report.CreatedAt,
 		&report.UpdatedAt,
-		&report.CategoryID,
-		&report.UserID,
-		&report.OfficerID,
+
+		&report.Category.ID,
+		&report.Category.Name,
+		&report.Category.SLA,
+		&report.Category.Label,
+
+		&report.Category.Agency.ID,
+		&report.Category.Agency.Name,
+		&report.Category.Agency.Jurisdiction,
+		&report.Category.Agency.Hotline,
+		&report.Category.Agency.Email,
+		&report.Category.Agency.Address,
+		&report.Category.Agency.AvgResponseTime,
+
+		&report.User.Fullname,
+		&report.User.Phone,
+		&report.User.NIK,
+		&report.User.Avatar,
+
+		&report.Officer,
 		&report.Priority,
 	)
 	if err != nil {

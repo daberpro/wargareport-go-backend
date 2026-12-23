@@ -43,14 +43,28 @@ func (sr *SessionRepository) GetSessionByAccountID(ctx context.Context, accountI
 	var session models.Session
 
 	const query = `
-		SELECT id, account_id, token, created_at, expired_at
-		FROM sessions
+		SELECT 
+			s.id, 
+			
+			a.id AS "account_id", 
+			a.email AS "account_email",
+			a.role AS "account_role"
+
+			s.token, 
+			s.created_at, 
+			s.expired_at 
+		FROM sessions s
+		JOIN accounts a ON s.account_id = a.id
 		WHERE account_id = $1
 	`
 
 	err := sr.dbconn.QueryRow(ctx, query, accountID).Scan(
 		&session.ID,
-		&session.AccountID,
+
+		&session.Account.ID,
+		&session.Account.Email,
+		&session.Account.Role,
+
 		&session.Token,
 		&session.CreatedAt,
 		&session.ExpiredAt,

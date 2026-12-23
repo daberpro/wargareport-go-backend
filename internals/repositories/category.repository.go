@@ -61,15 +61,24 @@ func (cr *CategoryRepository) GetCategoryByID(ctx context.Context, id string) (m
 
 	const query = `
 		SELECT
-			id,
-			name,
-			agency_id,
-			sla,
-			label,
-			hint,
-			created_at,
-			updated_at
-		FROM categories
+			ca.id,
+			ca.name,
+			
+			ag.id AS "agency_id",
+			ag.name AS "agency_name",
+			ag.jurisdiction,
+			ag.hotline,
+			ag.email,
+			ag.address,
+			ag.avg_response_time,
+
+			ca.sla,
+			ca.label,
+			ca.hint,
+			ca.created_at,
+			ca.updated_at
+		FROM categories ca
+		JOIN agencies ag ON ca.agency_id = ag.id
 		WHERE id = $1
 	`
 
@@ -78,7 +87,15 @@ func (cr *CategoryRepository) GetCategoryByID(ctx context.Context, id string) (m
 	err := cr.dbconn.QueryRow(ctx, query, id).Scan(
 		&category.ID,
 		&category.Name,
+
 		&category.Agency.ID,
+		&category.Agency.Name,
+		&category.Agency.Jurisdiction,
+		&category.Agency.Hotline,
+		&category.Agency.Email,
+		&category.Agency.Address,
+		&category.Agency.AvgResponseTime,
+
 		&category.SLA,
 		&category.Label,
 		&category.Hint,
@@ -103,15 +120,24 @@ func (cr *CategoryRepository) GetAllCategories(ctx context.Context) ([]models.Ca
 
 	const query = `
 		SELECT
-			id,
-			name,
-			agency_id,
-			sla,
-			label,
-			hint,
-			created_at,
-			updated_at
-		FROM categories
+			ca.id,
+			ca.name,
+			
+			ag.id AS "agency_id",
+			ag.name AS "agency_name",
+			ag.jurisdiction,
+			ag.hotline,
+			ag.email,
+			ag.address,
+			ag.avg_response_time,
+
+			ca.sla,
+			ca.label,
+			ca.hint,
+			ca.created_at,
+			ca.updated_at
+		FROM categories ca
+		JOIN agencies ag ON ca.agency_id = ag.id
 		ORDER BY created_at DESC
 		LIMIT 20
 	`
@@ -133,7 +159,15 @@ func (cr *CategoryRepository) GetAllCategories(ctx context.Context) ([]models.Ca
 		err := rows.Scan(
 			&category.ID,
 			&category.Name,
+
 			&category.Agency.ID,
+			&category.Agency.Name,
+			&category.Agency.Jurisdiction,
+			&category.Agency.Hotline,
+			&category.Agency.Email,
+			&category.Agency.Address,
+			&category.Agency.AvgResponseTime,
+
 			&category.SLA,
 			&category.Label,
 			&category.Hint,

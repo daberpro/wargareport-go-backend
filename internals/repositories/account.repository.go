@@ -87,7 +87,7 @@ func (ar *AccountRepository) GetAccountById(ctx context.Context, id string) (mod
 	return am, nil
 }
 
-func (ar *AccountRepository) GetAllAccounts(ctx context.Context, id string) ([]models.Account, *apierrors.Error) {
+func (ar *AccountRepository) GetAllAccounts(ctx context.Context) ([]models.Account, *apierrors.Error) {
 
 	query := `
 		SELECT

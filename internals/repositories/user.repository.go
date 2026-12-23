@@ -62,23 +62,38 @@ func (ur *UserRepository) GetUserByID(ctx context.Context, id string) (models.Us
 
 	const query = `
 		SELECT
-			id,
-			account_id,
-			fullname,
-			phone,
-			nik,
-			avatar,
-			email_dispatch,
-			sms_dispatch,
-			weekly_subscription,
-			updated_at
-		FROM users
+			u.id,
+			
+			a.id AS "account_id",
+			a.email,
+			a.password,
+			a.role,
+			a.created_at,
+			a.updated_at AS "account_updated_at",
+
+			u.fullname,
+			u.phone,
+			u.nik,
+			u.avatar,
+			u.email_dispatch,
+			u.sms_dispatch,
+			u.weekly_subscription,
+			u.updated_at
+		FROM users u
+		JOIN accounts a ON u.account_id = a.id
 		WHERE id = $1
 	`
 
 	err := ur.dbconn.QueryRow(ctx, query, id).Scan(
 		&user.ID,
+
 		&user.Account.ID,
+		&user.Account.Email,
+		&user.Account.Password,
+		&user.Account.Role,
+		&user.Account.CreatedAt,
+		&user.Account.UpdatedAt,
+
 		&user.Fullname,
 		&user.Phone,
 		&user.NIK,
@@ -161,7 +176,7 @@ func (ur *UserRepository) UpdateUserByID(ctx context.Context, userBody dtos.User
 		UPDATE users
 		SET
 			account_id = CASE WHEN $1 != '' THEN $1 ELSE account_id END,
-			fullname = CASE WHEN $2::TEXT IS NOT NULL THEN $2 ELSE fullname END,
+			fullname = CASE WHEN $2 IS NOT NULL THEN $2 ELSE fullname END,
 			phone = CASE WHEN $3 != '' THEN $3 ELSE phone END,
 			nik = CASE WHEN $4 != '' THEN $4 ELSE nik END,
 			avatar = CASE WHEN $5::TEXT IS NOT NULL THEN $5 ELSE avatar END,
@@ -212,54 +227,4 @@ func (ur *UserRepository) DeleteUserByID(ctx context.Context, id string) *apierr
 	}
 
 	return nil
-}
-
-func (ur *UserRepository) GetUserWithAccountByAccountID(ctx context.Context, accountID string) (models.User, *apierrors.Error) {
-	var user models.User
-
-	const query = `
-		SELECT
-			u.id,
-			u.account_id,
-			a.email,
-			a.password,
-			a.role,
-			u.fullname,
-			u.phone,
-			u.nik,
-			u.avatar,
-			u.email_dispatch,
-			u.sms_dispatch,
-			u.weekly_subscription,
-			u.updated_at
-		FROM users u
-		INNER JOIN accounts a ON a.id = u.account_id
-		WHERE u.account_id = $1
-	`
-
-	err := ur.dbconn.QueryRow(ctx, query, accountID).Scan(
-		&user.ID,
-		&user.Account.ID,
-		&user.Account.Email,
-		&user.Account.Password,
-		&user.Account.Role,
-		&user.Fullname,
-		&user.Phone,
-		&user.NIK,
-		&user.Avatar,
-		&user.EmailDispatch,
-		&user.SMSDispatch,
-		&user.WeeklySubscription,
-		&user.UpdatedAt,
-	)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return user, apierrors.ErrorUserNotFound
-		}
-
-		log.Println(err.Error())
-		return user, apierrors.ErrorInternalServer
-	}
-
-	return user, nil
 }

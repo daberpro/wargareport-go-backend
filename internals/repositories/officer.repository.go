@@ -61,13 +61,30 @@ func (or *OfficerRepository) GetOfficerByID(ctx context.Context, id string) (mod
 
 	const query = `
 		SELECT
-			id,
-			account_id,
-			fullname,
-			agency_id,
-			badge_number,
-			division
-		FROM officers
+			o.id,
+			
+			ac.id AS "account_id",
+			ac.email AS "account_email",
+			ac.password,
+			ac.role,
+			ac.created_at AS "account_created_at",
+			ac.updated_at AS "account_updated_at",
+			
+			o.fullname,
+			
+			ag.id AS "agency_id",
+			ag.name,
+			ag.jurisdiction,
+			ag.hotline,
+			ag.email AS "agency_email",
+			ag.address,
+			ag.avg_response_time
+
+			o.badge_number,
+			o.division
+		FROM officers o
+		JOIN accounts ac ON o.account_id = ac.id 
+		JOIN agencies ag ON o.agency_id = ag.id
 		WHERE id = $1
 	`
 
@@ -75,9 +92,24 @@ func (or *OfficerRepository) GetOfficerByID(ctx context.Context, id string) (mod
 
 	err := or.dbconn.QueryRow(ctx, query, id).Scan(
 		&officer.ID,
+
 		&officer.Account.ID,
+		&officer.Account.Email,
+		&officer.Account.Password,
+		&officer.Account.Role,
+		&officer.Account.CreatedAt,
+		&officer.Account.UpdatedAt,
+
 		&officer.Fullname,
-		&officer.AgencyID,
+
+		&officer.Agency.ID,
+		&officer.Agency.Name,
+		&officer.Agency.Jurisdiction,
+		&officer.Agency.Hotline,
+		&officer.Agency.Email,
+		&officer.Agency.Address,
+		&officer.Agency.AvgResponseTime,
+
 		&officer.BadgeNumber,
 		&officer.Division,
 	)
@@ -99,13 +131,30 @@ func (or *OfficerRepository) GetAllOfficers(ctx context.Context) ([]models.Offic
 
 	const query = `
 		SELECT
-			id,
-			account_id,
-			fullname,
-			agency_id,
-			badge_number,
-			division
-		FROM officers
+			o.id,
+			
+			ac.id AS "account_id",
+			ac.email AS "account_email",
+			ac.password,
+			ac.role,
+			ac.created_at AS "account_created_at",
+			ac.updated_at AS "account_updated_at",
+			
+			o.fullname,
+			
+			ag.id AS "agency_id",
+			ag.name,
+			ag.jurisdiction,
+			ag.hotline,
+			ag.email AS "agency_email",
+			ag.address,
+			ag.avg_response_time
+
+			o.badge_number,
+			o.division
+		FROM officers o
+		JOIN accounts ac ON o.account_id = ac.id 
+		JOIN agencies ag ON o.agency_id = ag.id
 		LIMIT 20
 	`
 
@@ -125,9 +174,24 @@ func (or *OfficerRepository) GetAllOfficers(ctx context.Context) ([]models.Offic
 
 		if err := rows.Scan(
 			&officer.ID,
+
 			&officer.Account.ID,
+			&officer.Account.Email,
+			&officer.Account.Password,
+			&officer.Account.Role,
+			&officer.Account.CreatedAt,
+			&officer.Account.UpdatedAt,
+
 			&officer.Fullname,
-			&officer.AgencyID,
+
+			&officer.Agency.ID,
+			&officer.Agency.Name,
+			&officer.Agency.Jurisdiction,
+			&officer.Agency.Hotline,
+			&officer.Agency.Email,
+			&officer.Agency.Address,
+			&officer.Agency.AvgResponseTime,
+
 			&officer.BadgeNumber,
 			&officer.Division,
 		); err != nil {
@@ -216,46 +280,4 @@ func (or *OfficerRepository) DeleteOfficerByID(ctx context.Context, id string) *
 	}
 
 	return nil
-}
-
-func (or *OfficerRepository) GetOfficerWithAccountByAccountID(ctx context.Context, accountID string) (models.Officer, *apierrors.Error) {
-	var officer models.Officer
-
-	const query = `
-		SELECT
-			o.id,
-			o.account_id,
-			a.email,
-			a.password,
-			a.role,
-			o.fullname,
-			o.agency_id,
-			o.badge_number,
-			o.division
-		FROM officers o
-		INNER JOIN accounts a ON a.id = o.account_id
-		WHERE o.account_id = $1
-	`
-
-	err := or.dbconn.QueryRow(ctx, query, accountID).Scan(
-		&officer.ID,
-		&officer.Account.ID,
-		&officer.Account.Email,
-		&officer.Account.Password,
-		&officer.Account.Role,
-		&officer.Fullname,
-		&officer.AgencyID,
-		&officer.BadgeNumber,
-		&officer.Division,
-	)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return officer, apierrors.ErrorOfficerNotFound
-		}
-
-		log.Println(err.Error())
-		return officer, apierrors.ErrorInternalServer
-	}
-
-	return officer, nil
 }
