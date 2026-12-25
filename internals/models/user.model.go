@@ -6,10 +6,9 @@ import (
 
 type User struct {
 	ID                 string     `db:"id"`
-	Fullname           *string    `db:"fullname"`
+	Fullname           string     `db:"fullname"`
 	Phone              string     `db:"phone"`
 	NIK                string     `db:"nik"`
-	Avatar             *string    `db:"avatar"`
 	EmailDispatch      bool       `db:"email_dispatch"`
 	SMSDispatch        bool       `db:"sms_dispatch"`
 	WeeklySubscription bool       `db:"weekly_subscription"`

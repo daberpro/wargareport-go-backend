@@ -6,7 +6,6 @@ import (
 	"log"
 
 	"github.com/daberpro/wargareport-go-backend/internals/apierrors"
-	"github.com/daberpro/wargareport-go-backend/internals/dtos"
 	"github.com/daberpro/wargareport-go-backend/internals/models"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -20,30 +19,28 @@ func NewUserRepository(dbconn *pgxpool.Pool) *UserRepository {
 	return &UserRepository{dbconn: dbconn}
 }
 
-func (ur *UserRepository) CreateUser(ctx context.Context, userBody dtos.UserRequestBody) *apierrors.Error {
+func (ur *UserRepository) CreateUser(ctx context.Context, user models.User) *apierrors.Error {
 	const query = `
 		INSERT INTO users (
 			account_id,
 			fullname,
 			phone,
 			nik,
-			avatar,
 			email_dispatch,
 			sms_dispatch,
 			weekly_subscription
 		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
 	`
 
 	tag, err := ur.dbconn.Exec(ctx, query,
-		userBody.AccountId,
-		userBody.Fullname,
-		userBody.Phone,
-		userBody.NIK,
-		userBody.Avatar,
-		userBody.EmailDispatch,
-		userBody.SMSDispatch,
-		userBody.WeeklySubscription,
+		user.Account.ID,
+		user.Fullname,
+		user.Phone,
+		user.NIK,
+		user.EmailDispatch,
+		user.SMSDispatch,
+		user.WeeklySubscription,
 	)
 	if err != nil {
 		log.Println(err.Error())
@@ -70,18 +67,18 @@ func (ur *UserRepository) GetUserByID(ctx context.Context, id string) (models.Us
 			a.role,
 			a.created_at,
 			a.updated_at AS "account_updated_at",
+			a.avatar,
 
 			u.fullname,
 			u.phone,
 			u.nik,
-			u.avatar,
 			u.email_dispatch,
 			u.sms_dispatch,
 			u.weekly_subscription,
 			u.updated_at
 		FROM users u
 		JOIN accounts a ON u.account_id = a.id
-		WHERE id = $1
+		WHERE u.id = $1
 	`
 
 	err := ur.dbconn.QueryRow(ctx, query, id).Scan(
@@ -93,22 +90,23 @@ func (ur *UserRepository) GetUserByID(ctx context.Context, id string) (models.Us
 		&user.Account.Role,
 		&user.Account.CreatedAt,
 		&user.Account.UpdatedAt,
+		&user.Account.Avatar,
 
 		&user.Fullname,
 		&user.Phone,
 		&user.NIK,
-		&user.Avatar,
 		&user.EmailDispatch,
 		&user.SMSDispatch,
 		&user.WeeklySubscription,
 		&user.UpdatedAt,
 	)
 	if err != nil {
+		log.Println(err.Error())
+
 		if errors.Is(err, pgx.ErrNoRows) {
 			return user, apierrors.ErrorUserNotFound
 		}
 
-		log.Println(err.Error())
 		return user, apierrors.ErrorInternalServer
 	}
 
@@ -120,17 +118,24 @@ func (ur *UserRepository) GetAllUsers(ctx context.Context) ([]models.User, *apie
 
 	const query = `
 		SELECT
-			id,
-			account_id,
-			fullname,
-			phone,
-			nik,
-			avatar,
-			email_dispatch,
-			sms_dispatch,
-			weekly_subscription,
-			updated_at
-		FROM users
+			u.id,
+			
+			a.id AS "account_id",
+			a.email,
+			a.role,
+			a.avatar,
+			a.created_at,
+
+			u.fullname,
+			u.phone,
+			u.nik,
+			u.email_dispatch,
+			u.sms_dispatch,
+			u.weekly_subscription,
+			u.updated_at
+		FROM users u
+		JOIN accounts a ON a.id = u.account_id
+		LIMIT 20
 	`
 
 	rows, err := ur.dbconn.Query(ctx, query)
@@ -145,11 +150,16 @@ func (ur *UserRepository) GetAllUsers(ctx context.Context) ([]models.User, *apie
 
 		err := rows.Scan(
 			&user.ID,
+
 			&user.Account.ID,
+			&user.Account.Email,
+			&user.Account.Role,
+			&user.Account.Avatar,
+			&user.Account.CreatedAt,
+
 			&user.Fullname,
 			&user.Phone,
 			&user.NIK,
-			&user.Avatar,
 			&user.EmailDispatch,
 			&user.SMSDispatch,
 			&user.WeeklySubscription,
@@ -171,31 +181,62 @@ func (ur *UserRepository) GetAllUsers(ctx context.Context) ([]models.User, *apie
 	return users, nil
 }
 
-func (ur *UserRepository) UpdateUserByID(ctx context.Context, userBody dtos.UserRequestBody, id string) *apierrors.Error {
+func (ur *UserRepository) GetUserByNIK(ctx context.Context, nik string) (models.User, *apierrors.Error) {
+	query := `
+		SELECT 
+			id,
+			account_id,
+			fullname,
+			phone,
+			nik,
+			email_dispatch,
+			sms_dispatch,
+			weekly_subscription,
+			updated_at
+		FROM users
+		WHERE nik=$1
+	`
+	var user models.User
+	if err := ur.dbconn.QueryRow(ctx, query, nik).Scan(
+		&user.ID,
+		&user.Account.ID,
+		&user.Fullname,
+		&user.Phone,
+		&user.NIK,
+		&user.EmailDispatch,
+		&user.SMSDispatch,
+		&user.WeeklySubscription,
+		&user.UpdatedAt,
+	); err != nil {
+		log.Println(err.Error())
+		if errors.Is(err, pgx.ErrNoRows) {
+			return models.User{}, apierrors.ErrorUserNotFound
+		}
+		return models.User{}, apierrors.ErrorInternalServer
+
+	}
+	return user, nil
+}
+
+func (ur *UserRepository) UpdateUserByID(ctx context.Context, user models.User, id string) *apierrors.Error {
 	const query = `
 		UPDATE users
 		SET
-			account_id = CASE WHEN $1 != '' THEN $1 ELSE account_id END,
-			fullname = CASE WHEN $2 IS NOT NULL THEN $2 ELSE fullname END,
-			phone = CASE WHEN $3 != '' THEN $3 ELSE phone END,
-			nik = CASE WHEN $4 != '' THEN $4 ELSE nik END,
-			avatar = CASE WHEN $5::TEXT IS NOT NULL THEN $5 ELSE avatar END,
-			email_dispatch = $6,
-			sms_dispatch = $7,
-			weekly_subscription = $8,
+			fullname = CASE WHEN $1 != '' THEN $1 ELSE fullname END,
+			phone = CASE WHEN $2 != '' THEN $2 ELSE phone END,
+			email_dispatch = CASE WHEN $3 != email_dispatch THEN $3 ELSE email_dispatch END,
+			sms_dispatch = CASE WHEN $4 != sms_dispatch THEN $4 ELSE sms_dispatch END,
+			weekly_subscription = CASE WHEN $5 != weekly_subscription THEN $5 ELSE weekly_subscription END,
 			updated_at = NOW()
-		WHERE id = $9
+		WHERE id = $6
 	`
 
 	tag, err := ur.dbconn.Exec(ctx, query,
-		userBody.AccountId,
-		userBody.Fullname,
-		userBody.Phone,
-		userBody.NIK,
-		userBody.Avatar,
-		userBody.EmailDispatch,
-		userBody.SMSDispatch,
-		userBody.WeeklySubscription,
+		user.Fullname,
+		user.Phone,
+		user.EmailDispatch,
+		user.SMSDispatch,
+		user.WeeklySubscription,
 		id,
 	)
 	if err != nil {

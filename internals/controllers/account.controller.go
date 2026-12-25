@@ -1,23 +1,59 @@
 package controllers
 
 import (
+	"errors"
 	"log"
 	"net/http"
 
+	"github.com/daberpro/wargareport-go-backend/internals/apierrors"
 	"github.com/daberpro/wargareport-go-backend/internals/dtos"
 	"github.com/daberpro/wargareport-go-backend/internals/services"
+	"github.com/daberpro/wargareport-go-backend/pkg/jsonwebtoken"
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
 )
 
 type AccountController struct {
 	as *services.AccountService
+	ss *services.SessionService
 }
 
-func NewAccountController(as *services.AccountService) *AccountController {
+func NewAccountController(as *services.AccountService, ss *services.SessionService) *AccountController {
 	return &AccountController{
 		as: as,
+		ss: ss,
 	}
+}
+
+func (ac *AccountController) LogoutAccount(ctx *gin.Context) {
+	rawAccount, ok := ctx.Get("account")
+	if !ok {
+		ctx.JSON(http.StatusUnauthorized, dtos.Response{
+			Message: "Please re-login",
+			Error:   true,
+		})
+		return
+	}
+
+	account := rawAccount.(jsonwebtoken.AccountInfo)
+	err := ac.ss.DeleteSessionByAccountID(ctx.Request.Context(), account.ID)
+	if err != nil {
+		if errors.Is(err.Error, apierrors.ErrorSessionNotFound.Error) {
+			ctx.JSON(http.StatusForbidden, dtos.Response{
+				Message: "Invalid session, please login!",
+				Error:   true,
+			})
+			return
+		}
+		ctx.JSON(err.Code, dtos.Response{
+			Message: err.Error.Error(),
+			Error:   true,
+		})
+		return
+	}
+	ctx.JSON(http.StatusOK, dtos.Response{
+		Message: "Session deleted",
+	})
 }
 
 func (ac *AccountController) GetAllAccounts(ctx *gin.Context) {
@@ -52,7 +88,7 @@ func (ac *AccountController) GetAccountById(ctx *gin.Context) {
 	})
 }
 
-func (ac *AccountController) F(ctx *gin.Context) {
+func (ac *AccountController) RegisterNewAccount(ctx *gin.Context) {
 
 	var accountBody dtos.AccountRequestBody
 	if err := ctx.ShouldBindWith(&accountBody, binding.JSON); err != nil {
@@ -64,7 +100,8 @@ func (ac *AccountController) F(ctx *gin.Context) {
 		return
 	}
 
-	if err := ac.as.RegisterNewAccount(ctx.Request.Context(), accountBody); err != nil {
+	_, err := ac.as.RegisterNewAccount(ctx.Request.Context(), accountBody)
+	if err != nil {
 		ctx.JSON(err.Code, dtos.Response{
 			Message: err.Error.Error(),
 			Error:   true,

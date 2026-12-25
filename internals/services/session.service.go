@@ -5,6 +5,7 @@ import (
 
 	"github.com/daberpro/wargareport-go-backend/internals/apierrors"
 	"github.com/daberpro/wargareport-go-backend/internals/dtos"
+	"github.com/daberpro/wargareport-go-backend/internals/models"
 	"github.com/daberpro/wargareport-go-backend/internals/repositories"
 )
 
@@ -19,7 +20,14 @@ func NewSessionService(sr *repositories.SessionRepository) *SessionService {
 }
 
 func (ss *SessionService) CreateNewSession(ctx context.Context, sessionBody dtos.SessionRequestBody) *apierrors.Error {
-	return ss.sr.CreateSession(ctx, sessionBody)
+	return ss.sr.CreateSession(ctx, models.Session{
+		Account: models.Account{
+			ID: sessionBody.AccountID,
+		},
+		Token:     sessionBody.Token,
+		CreatedAt: sessionBody.CreatedAt,
+		ExpiredAt: sessionBody.ExpiredAt,
+	})
 }
 
 func (ss *SessionService) DeleteSessionByAccountID(ctx context.Context, accountID string) *apierrors.Error {

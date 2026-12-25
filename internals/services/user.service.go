@@ -5,6 +5,7 @@ import (
 
 	"github.com/daberpro/wargareport-go-backend/internals/apierrors"
 	"github.com/daberpro/wargareport-go-backend/internals/dtos"
+	"github.com/daberpro/wargareport-go-backend/internals/models"
 	"github.com/daberpro/wargareport-go-backend/internals/repositories"
 )
 
@@ -32,13 +33,13 @@ func (us *UserService) GetAllUsers(ctx context.Context) (urbs []dtos.UserRespons
 				ID:        um.Account.ID,
 				Email:     um.Account.Email,
 				Role:      um.Account.Role,
+				Avatar:    um.Account.Avatar,
 				CreatedAt: um.Account.CreatedAt,
 				UpdatedAt: um.Account.UpdatedAt,
 			},
 			Fullname:           um.Fullname,
 			Phone:              um.Phone,
 			NIK:                um.NIK,
-			Avatar:             um.Avatar,
 			EmailDispatch:      um.EmailDispatch,
 			SMSDispatch:        um.SMSDispatch,
 			WeeklySubscription: um.WeeklySubscription,
@@ -60,13 +61,13 @@ func (us *UserService) GetUserByID(ctx context.Context, id string) (urb dtos.Use
 			ID:        um.Account.ID,
 			Email:     um.Account.Email,
 			Role:      um.Account.Role,
+			Avatar:    um.Account.Avatar,
 			CreatedAt: um.Account.CreatedAt,
 			UpdatedAt: um.Account.UpdatedAt,
 		},
 		Fullname:           um.Fullname,
 		Phone:              um.Phone,
 		NIK:                um.NIK,
-		Avatar:             um.Avatar,
 		EmailDispatch:      um.EmailDispatch,
 		SMSDispatch:        um.SMSDispatch,
 		WeeklySubscription: um.WeeklySubscription,
@@ -81,9 +82,36 @@ func (us *UserService) DeleteUserByID(ctx context.Context, id string) *apierrors
 }
 
 func (us *UserService) RegisterNewUser(ctx context.Context, userBody dtos.UserRequestBody) *apierrors.Error {
-	return us.ur.CreateUser(ctx, userBody)
+	return us.ur.CreateUser(ctx, models.User{
+		Account: models.Account{
+			ID: userBody.Account.ID,
+		},
+		Fullname: userBody.Fullname,
+		Phone:    userBody.Phone,
+		NIK:      userBody.NIK,
+	})
 }
 
-func (us *UserService) UpdateUserByID(ctx context.Context, userBody dtos.UserRequestBody, id string) *apierrors.Error {
-	return us.ur.UpdateUserByID(ctx, userBody, id)
+func (us *UserService) UpdateUserByID(ctx context.Context, userBody dtos.UserUpdateRequestBody, id string) *apierrors.Error {
+	return us.ur.UpdateUserByID(ctx, models.User{
+		Fullname:           userBody.Fullname,
+		Phone:              userBody.Phone,
+		EmailDispatch:      userBody.EmailDispatch,
+		SMSDispatch:        userBody.SMSDispatch,
+		WeeklySubscription: userBody.WeeklySubscription,
+	}, id)
+}
+
+func (us *UserService) GetUserByNIK(ctx context.Context, nik string) (dtos.UserResponseBody, *apierrors.Error) {
+	um, err := us.ur.GetUserByNIK(ctx, nik)
+	if err != nil {
+		return dtos.UserResponseBody{}, err
+	}
+
+	return dtos.UserResponseBody{
+		ID:       um.ID,
+		Fullname: um.Fullname,
+		Phone:    um.Phone,
+		NIK:      um.NIK,
+	}, nil
 }

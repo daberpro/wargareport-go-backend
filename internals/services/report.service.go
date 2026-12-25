@@ -60,7 +60,6 @@ func (rs *ReportServices) GetAllReports(ctx context.Context) (rrbs []dtos.Report
 			User: dtos.UserResponseBody{
 				ID:       rm.User.ID,
 				Fullname: rm.User.Fullname,
-				Avatar:   rm.User.Avatar,
 				Account: dtos.AccountResponseBody{
 					Email: rm.User.Account.Email,
 				},
@@ -109,7 +108,6 @@ func (rs *ReportServices) GetReportByID(ctx context.Context, id string) (rrb dto
 		User: dtos.UserResponseBody{
 			ID:       rm.User.ID,
 			Fullname: rm.User.Fullname,
-			Avatar:   rm.User.Avatar,
 			Account: dtos.AccountResponseBody{
 				Email: rm.User.Account.Email,
 			},

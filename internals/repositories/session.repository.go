@@ -6,7 +6,6 @@ import (
 	"log"
 
 	"github.com/daberpro/wargareport-go-backend/internals/apierrors"
-	"github.com/daberpro/wargareport-go-backend/internals/dtos"
 	"github.com/daberpro/wargareport-go-backend/internals/models"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -20,13 +19,13 @@ func NewSessionRepository(dbconn *pgxpool.Pool) *SessionRepository {
 	return &SessionRepository{dbconn: dbconn}
 }
 
-func (sr *SessionRepository) CreateSession(ctx context.Context, sessionBody dtos.SessionRequestBody) *apierrors.Error {
+func (sr *SessionRepository) CreateSession(ctx context.Context, session models.Session) *apierrors.Error {
 	const query = `
-		INSERT INTO sessions (account_id, token)
-		VALUES ($1, $2)
+		INSERT INTO sessions (account_id, token, created_at, expired_at)
+		VALUES ($1, $2, $3, $4)
 	`
 
-	tag, err := sr.dbconn.Exec(ctx, query, sessionBody.AccountID, sessionBody.Token)
+	tag, err := sr.dbconn.Exec(ctx, query, session.Account.ID, session.Token, session.CreatedAt, session.ExpiredAt)
 	if err != nil {
 		log.Println(err.Error())
 		return apierrors.ErrorSessionFailedToCreate
@@ -48,7 +47,7 @@ func (sr *SessionRepository) GetSessionByAccountID(ctx context.Context, accountI
 			
 			a.id AS "account_id", 
 			a.email AS "account_email",
-			a.role AS "account_role"
+			a.role AS "account_role",
 
 			s.token, 
 			s.created_at, 

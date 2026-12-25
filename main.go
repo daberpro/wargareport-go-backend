@@ -24,6 +24,7 @@ func main() {
 		return
 	}
 	defer dbconn.Close()
+	log.Println("Database connected")
 
 	router := gin.Default()
 	routers.InitRouters(router, dbconn)

@@ -4,21 +4,26 @@ import (
 	"github.com/daberpro/wargareport-go-backend/internals/controllers"
 	"github.com/daberpro/wargareport-go-backend/internals/repositories"
 	"github.com/daberpro/wargareport-go-backend/internals/services"
-	"github.com/gin-gonic/gin"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func InitUserRouter(router *gin.Engine, dbconn *pgxpool.Pool) {
+func InitUserRouter(globalRouterConfig *GlobalRouterConfig) {
 
-	ur := repositories.NewUserRepository(dbconn)
+	ur := repositories.NewUserRepository(globalRouterConfig.dbconn)
+	ar := repositories.NewAccountRepository(globalRouterConfig.dbconn)
 	us := services.NewUserService(ur)
-	uc := controllers.NewUserController(us)
+	as := services.NewAccountService(ar)
+	uc := controllers.NewUserController(us, as)
 
-	route := router.Group("/users")
-	route.GET("", uc.GetAllUsers)
-	route.GET("", uc.GetUserById)
-	route.DELETE("", uc.DeleteUserById)
-	route.POST("", uc.RegisterNewUser)
-	route.PATCH("", uc.UpdateUserById)
+	route := globalRouterConfig.router.Group("/users")
+	route.POST("/register", uc.RegisterNewUser)
+
+	protected := route.Group("")
+	{
+		protected.Use(globalRouterConfig.authMiddleware)
+		protected.GET("", uc.GetAllUsers)
+		protected.GET("/:id", uc.GetUserById)
+		protected.DELETE("/:id", uc.DeleteUserById)
+		protected.PATCH("/:id", uc.UpdateUserById)
+	}
 
 }

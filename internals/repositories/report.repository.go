@@ -110,7 +110,6 @@ func (rr *ReportRepository) GetAllReports(ctx context.Context) ([]models.Report,
 			u.fullname,
 			u.phone,
 			u.nik,
-			u.avatar,
 			
 			r.officer_id,
 			r.priority
@@ -163,7 +162,6 @@ func (rr *ReportRepository) GetAllReports(ctx context.Context) ([]models.Report,
 			&report.User.Fullname,
 			&report.User.Phone,
 			&report.User.NIK,
-			&report.User.Avatar,
 
 			&report.Officer,
 			&report.Priority,
@@ -211,7 +209,6 @@ func (rr *ReportRepository) GetReportByID(ctx context.Context, id string) (model
 			u.fullname,
 			u.phone,
 			u.nik,
-			u.avatar,
 			
 			r.officer_id,
 			r.priority
@@ -253,7 +250,6 @@ func (rr *ReportRepository) GetReportByID(ctx context.Context, id string) (model
 		&report.User.Fullname,
 		&report.User.Phone,
 		&report.User.NIK,
-		&report.User.Avatar,
 
 		&report.Officer,
 		&report.Priority,

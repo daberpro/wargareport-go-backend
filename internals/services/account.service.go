@@ -5,6 +5,7 @@ import (
 
 	"github.com/daberpro/wargareport-go-backend/internals/apierrors"
 	"github.com/daberpro/wargareport-go-backend/internals/dtos"
+	"github.com/daberpro/wargareport-go-backend/internals/models"
 	"github.com/daberpro/wargareport-go-backend/internals/repositories"
 )
 
@@ -37,7 +38,7 @@ func (as *AccountService) GetAllAccounts(ctx context.Context) (arbs []dtos.Accou
 }
 
 func (as *AccountService) GetAccountById(ctx context.Context, id string) (arb dtos.AccountResponseBody, er *apierrors.Error) {
-	am, er := as.ar.GetAccountById(ctx, id)
+	am, er := as.ar.GetAccountByID(ctx, id)
 	if er != nil {
 		return dtos.AccountResponseBody{}, er
 	}
@@ -52,14 +53,51 @@ func (as *AccountService) GetAccountById(ctx context.Context, id string) (arb dt
 	return
 }
 
-func (as *AccountService) RegisterNewAccount(ctx context.Context, accountBody dtos.AccountRequestBody) *apierrors.Error {
-	return as.ar.Create(ctx, accountBody)
+func (as *AccountService) GetAccountWithPasswordByEmail(ctx context.Context, email string) (arb dtos.AccountResponseBody, er *apierrors.Error) {
+	am, er := as.ar.GetAccountByEmail(ctx, email)
+	if er != nil {
+		return dtos.AccountResponseBody{}, er
+	}
+
+	arb = dtos.AccountResponseBody{
+		ID:        am.ID,
+		Email:     am.Email,
+		Role:      am.Role,
+		CreatedAt: am.CreatedAt,
+		UpdatedAt: am.UpdatedAt,
+		Password:  am.Password,
+	}
+	return
 }
 
-func (as *AccountService) DeleteAccount(ctx context.Context, id string) *apierrors.Error {
-	return as.ar.DeleteAccountById(ctx, id)
+func (as *AccountService) GetAccountByEmail(ctx context.Context, email string) (arb dtos.AccountResponseBody, er *apierrors.Error) {
+	am, er := as.ar.GetAccountByEmail(ctx, email)
+	if er != nil {
+		return dtos.AccountResponseBody{}, er
+	}
+
+	arb = dtos.AccountResponseBody{
+		ID:        am.ID,
+		Email:     am.Email,
+		Role:      am.Role,
+		CreatedAt: am.CreatedAt,
+		UpdatedAt: am.UpdatedAt,
+	}
+	return
 }
 
-func (as *AccountService) UpdateAccountById(ctx context.Context, accountBody dtos.AccountRequestBody, id string) *apierrors.Error {
-	return as.ar.UpdateAccountById(ctx, accountBody, id)
+func (as *AccountService) RegisterNewAccount(ctx context.Context, accountBody dtos.AccountRequestBody) (string, *apierrors.Error) {
+	return as.ar.Create(ctx, models.Account{
+		Email:    accountBody.Email,
+		Role:     accountBody.Role,
+		Password: accountBody.Password,
+	})
+}
+
+func (as *AccountService) DeleteAccountByID(ctx context.Context, id string) *apierrors.Error {
+	return as.ar.DeleteAccountByID(ctx, id)
+}
+
+func (as *AccountService) UpdateAccountByID(ctx context.Context, accountBody dtos.AccountRequestBody, id string) *apierrors.Error {
+	return as.ar.UpdateAccountByID(ctx, accountBody, id)
 }

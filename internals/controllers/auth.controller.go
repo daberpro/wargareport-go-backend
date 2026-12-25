@@ -1,0 +1,123 @@
+package controllers
+
+import (
+	"errors"
+	"log"
+	"net/http"
+	"time"
+
+	"github.com/daberpro/wargareport-go-backend/internals/apierrors"
+	"github.com/daberpro/wargareport-go-backend/internals/dtos"
+	"github.com/daberpro/wargareport-go-backend/internals/services"
+	"github.com/daberpro/wargareport-go-backend/pkg/argon2hash"
+	"github.com/daberpro/wargareport-go-backend/pkg/jsonwebtoken"
+	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
+	"github.com/golang-jwt/jwt/v5"
+)
+
+type AuthController struct {
+	aus       *services.AuthService
+	acs       *services.AccountService
+	jwtSecret string
+	jwtIssuer string
+}
+
+func NewAuthController(aus *services.AuthService, acs *services.AccountService, jwtSecret, jwtIssuer string) *AuthController {
+	return &AuthController{
+		aus:       aus,
+		acs:       acs,
+		jwtSecret: jwtSecret,
+		jwtIssuer: jwtIssuer,
+	}
+}
+
+func (ar *AuthController) Login(ctx *gin.Context) {
+	var loginBody dtos.AuthRequestBody
+	if err := ctx.ShouldBindWith(&loginBody, binding.JSON); err != nil {
+		log.Print(err.Error())
+		ctx.JSON(http.StatusInternalServerError, dtos.Response{
+			Message: "Internal server error",
+			Error:   true,
+		})
+		return
+	}
+
+	account, err := ar.acs.GetAccountWithPasswordByEmail(ctx.Request.Context(), loginBody.Email)
+	if err != nil {
+		ctx.JSON(err.Code, dtos.Response{
+			Message: err.Error.Error(),
+			Error:   true,
+		})
+		return
+	}
+
+	session, err := ar.aus.GetSessionByAccountID(ctx.Request.Context(), account.ID)
+	if err != nil && !errors.Is(err.Error, apierrors.ErrorSessionNotFound.Error) {
+		ctx.JSON(err.Code, dtos.Response{
+			Message: err.Error.Error(),
+			Error:   true,
+		})
+		return
+	}
+
+	if session.ID != "" {
+		ctx.JSON(http.StatusBadRequest, dtos.Response{
+			Message: "please logout first",
+			Error:   true,
+		})
+		return
+	}
+
+	a2hc := argon2hash.NewDefaultArgon2HashConfig()
+	if err := a2hc.Compare(account.Password, loginBody.Password); err != nil {
+		log.Println(err.Error())
+		ctx.JSON(http.StatusUnauthorized, dtos.Response{
+			Message: "Email or password wrong",
+			Error:   true,
+		})
+		return
+	}
+
+	timeCreated := time.Now()
+	jwtClaims := jsonwebtoken.NewJWTClaims(
+		ar.jwtIssuer,
+		jwt.NewNumericDate(timeCreated),
+		jwt.NewNumericDate(timeCreated.Add(time.Hour*24)),
+		jsonwebtoken.AccountInfo{
+			ID:    account.ID,
+			Email: account.Email,
+			Role:  account.Role,
+		},
+	)
+	token, jwtErr := jsonwebtoken.GenerateToken(ar.jwtSecret, jwtClaims)
+	if jwtErr != nil {
+		log.Print(jwtErr.Error())
+		ctx.JSON(http.StatusInternalServerError, dtos.Response{
+			Message: "Internal server error",
+			Error:   true,
+		})
+		return
+	}
+
+	sessionBody := dtos.SessionRequestBody{
+		AccountID: account.ID,
+		Token:     token,
+		CreatedAt: timeCreated,
+		ExpiredAt: jwtClaims.ExpiresAt.Time,
+	}
+	if err := ar.aus.CreateSession(ctx.Request.Context(), sessionBody); err != nil {
+		ctx.JSON(err.Code, dtos.Response{
+			Message: err.Error.Error(),
+			Error:   true,
+		})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, dtos.Response{
+		Message: "Login success",
+		Data: dtos.AuthResponseBody{
+			Token: token,
+		},
+	})
+}
