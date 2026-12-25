@@ -1,11 +1,11 @@
 info:
-  name: Get citizen by id [USER,ADMIN]
+  name: Get citizen info [USER,ADMIN]
   type: http
   seq: 2
 
 http:
   method: GET
-  url: "{{HOST}}/users/7db9f49a-a0b8-4e81-ab5b-3e81ea54a67c"
+  url: "{{HOST}}/citizens/me"
   auth: inherit
 
 settings:

@@ -7,23 +7,19 @@ import (
 
 	"github.com/daberpro/wargareport-go-backend/internals/apierrors"
 	"github.com/daberpro/wargareport-go-backend/internals/dtos"
+	"github.com/daberpro/wargareport-go-backend/internals/lib/globalinterface"
 	"github.com/daberpro/wargareport-go-backend/internals/models"
 	"github.com/daberpro/wargareport-go-backend/pkg/argon2hash"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-type AccountRepository struct {
-	dbconn *pgxpool.Pool
+type AccountRepository struct{}
+
+func NewAccountRepository() *AccountRepository {
+	return &AccountRepository{}
 }
 
-func NewAccountRepository(dbconn *pgxpool.Pool) *AccountRepository {
-	return &AccountRepository{
-		dbconn: dbconn,
-	}
-}
-
-func (ar *AccountRepository) Create(ctx context.Context, account models.Account) (string, *apierrors.Error) {
+func (ar *AccountRepository) Create(ctx context.Context, dbconn globalinterface.DBInterface, account models.Account) (string, *apierrors.Error) {
 
 	query := `
 		INSERT INTO accounts (
@@ -36,7 +32,7 @@ func (ar *AccountRepository) Create(ctx context.Context, account models.Account)
 	`
 
 	a2hc := argon2hash.NewDefaultArgon2HashConfig()
-	row := ar.dbconn.QueryRow(
+	row := dbconn.QueryRow(
 		ctx,
 		query,
 		account.Email,
@@ -53,7 +49,7 @@ func (ar *AccountRepository) Create(ctx context.Context, account models.Account)
 	return id, nil
 }
 
-func (ar *AccountRepository) GetAccountByID(ctx context.Context, id string) (models.Account, *apierrors.Error) {
+func (ar *AccountRepository) GetAccountByID(ctx context.Context, dbconn globalinterface.DBInterface, id string) (models.Account, *apierrors.Error) {
 
 	query := `
 		SELECT
@@ -69,7 +65,7 @@ func (ar *AccountRepository) GetAccountByID(ctx context.Context, id string) (mod
 
 	var am models.Account
 
-	err := ar.dbconn.QueryRow(ctx, query, id).Scan(
+	err := dbconn.QueryRow(ctx, query, id).Scan(
 		&am.ID,
 		&am.Email,
 		&am.Password,
@@ -91,7 +87,7 @@ func (ar *AccountRepository) GetAccountByID(ctx context.Context, id string) (mod
 	return am, nil
 }
 
-func (ar *AccountRepository) GetAllAccounts(ctx context.Context) ([]models.Account, *apierrors.Error) {
+func (ar *AccountRepository) GetAllAccounts(ctx context.Context, dbconn globalinterface.DBInterface) ([]models.Account, *apierrors.Error) {
 
 	query := `
 		SELECT
@@ -107,7 +103,7 @@ func (ar *AccountRepository) GetAllAccounts(ctx context.Context) ([]models.Accou
 
 	ams := make([]models.Account, 0, 20)
 
-	rows, err := ar.dbconn.Query(ctx, query)
+	rows, err := dbconn.Query(ctx, query)
 
 	if err != nil {
 		log.Println(err.Error())
@@ -142,7 +138,7 @@ func (ar *AccountRepository) GetAllAccounts(ctx context.Context) ([]models.Accou
 	return ams, nil
 }
 
-func (ar *AccountRepository) UpdateAccountByID(ctx context.Context, accountBody dtos.AccountRequestBody, id string) *apierrors.Error {
+func (ar *AccountRepository) UpdateAccountByID(ctx context.Context, dbconn globalinterface.DBInterface, accountBody dtos.AccountRequestBody, id string) *apierrors.Error {
 
 	query := `
 		UPDATE accounts
@@ -158,7 +154,7 @@ func (ar *AccountRepository) UpdateAccountByID(ctx context.Context, accountBody 
 		WHERE id = $3
 	`
 
-	tag, err := ar.dbconn.Exec(
+	tag, err := dbconn.Exec(
 		ctx,
 		query,
 		accountBody.Role,
@@ -178,7 +174,7 @@ func (ar *AccountRepository) UpdateAccountByID(ctx context.Context, accountBody 
 	return nil
 }
 
-func (ar *AccountRepository) GetAccountByEmail(ctx context.Context, email string) (models.Account, *apierrors.Error) {
+func (ar *AccountRepository) GetAccountByEmail(ctx context.Context, dbconn globalinterface.DBInterface, email string) (models.Account, *apierrors.Error) {
 	query := `
 		SELECT 
 			id,
@@ -194,7 +190,7 @@ func (ar *AccountRepository) GetAccountByEmail(ctx context.Context, email string
 	`
 
 	var account models.Account
-	row := ar.dbconn.QueryRow(ctx, query, email)
+	row := dbconn.QueryRow(ctx, query, email)
 	if err := row.Scan(
 		&account.ID,
 		&account.Email,
@@ -211,17 +207,16 @@ func (ar *AccountRepository) GetAccountByEmail(ctx context.Context, email string
 	}
 
 	return account, nil
-
 }
 
-func (ar *AccountRepository) DeleteAccountByID(ctx context.Context, id string) *apierrors.Error {
+func (ar *AccountRepository) DeleteAccountByID(ctx context.Context, dbconn globalinterface.DBInterface, id string) *apierrors.Error {
 
 	query := `
 		DELETE FROM accounts
 		WHERE id = $1
 	`
 
-	tag, err := ar.dbconn.Exec(ctx, query, id)
+	tag, err := dbconn.Exec(ctx, query, id)
 
 	if err != nil {
 		log.Println(err.Error())

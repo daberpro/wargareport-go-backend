@@ -81,19 +81,12 @@ func AuthAccount(aus *services.AuthService, jwtSecret, jwtIssuer string) gin.Han
 
 func AuthRole(acceptedRoles ...enums.UserRole) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		rawAccount, ok := ctx.Get("account")
-		if !ok {
-			ctx.AbortWithStatusJSON(http.StatusUnauthorized, dtos.Response{
-				Message: "Please re-login",
-				Error:   true,
-			})
-			return
-		}
 
-		account, ok := rawAccount.(jsonwebtoken.AccountInfo)
-		if !ok {
-			ctx.AbortWithStatusJSON(http.StatusInternalServerError, dtos.Response{
-				Message: "Internal server error",
+		account, err := GetContextAccount(ctx)
+		if err != nil {
+			log.Println(err.Error.Error())
+			ctx.AbortWithStatusJSON(err.Code, dtos.Response{
+				Message: err.Error.Error(),
 				Error:   true,
 			})
 			return

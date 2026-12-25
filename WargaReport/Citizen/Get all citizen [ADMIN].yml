@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: "{{HOST}}/users"
+  url: "{{HOST}}/citizens"
   auth: inherit
 
 settings:

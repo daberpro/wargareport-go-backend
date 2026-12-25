@@ -10,9 +10,9 @@ import (
 
 func InitAuthRouter(globalRouterConfig *GlobalRouterConfig) {
 
-	acr := repositories.NewAccountRepository(globalRouterConfig.dbconn)
+	acr := repositories.NewAccountRepository()
 	ses := repositories.NewSessionRepository(globalRouterConfig.dbconn)
-	acs := services.NewAccountService(acr)
+	acs := services.NewAccountService(acr, globalRouterConfig.dbconn)
 	aus := services.NewAuthService(ses)
 	authHandler := controllers.NewAuthController(aus, acs, os.Getenv("JWT_SECRET"), os.Getenv("JWT_ISSUER"))
 

@@ -8,23 +8,22 @@ import (
 
 func InitCitizenRouter(grc *GlobalRouterConfig) {
 
-	ur := repositories.NewCitizenRepository(grc.dbconn)
-	ar := repositories.NewAccountRepository(grc.dbconn)
-	us := services.NewCitizenService(ur)
-	as := services.NewAccountService(ar)
+	ur := repositories.NewCitizenRepository()
+	ar := repositories.NewAccountRepository()
+	us := services.NewCitizenService(ur, grc.dbconn)
+	as := services.NewAccountService(ar, grc.dbconn)
 	uc := controllers.NewCitizenController(us, as)
 
-	route := grc.router.Group("/users")
+	route := grc.router.Group("/citizens")
 	route.POST("/register", uc.RegisterNewCitizen)
 
 	protected := route.Group("")
 	{
 		protected.Use(grc.authMiddleware)
-
 		protected.GET("", grc.allowAdminOnlyMiddleware, uc.GetAllCitizens)
-		protected.GET("/:id", grc.allowCitizenAndAdminOnlyMiddleware, uc.GetCitizenById)
-		protected.DELETE("/:id", grc.allowCitizenAndAdminOnlyMiddleware, uc.DeleteCitizenById)
-		protected.PATCH("/:id", grc.allowCitizenOnlyMiddleware, uc.UpdateCitizenById)
+		protected.GET("/me", grc.allowCitizenAndAdminOnlyMiddleware, uc.GetCitizen)
+		protected.DELETE("/me", grc.allowCitizenAndAdminOnlyMiddleware, uc.DeleteCitizen)
+		protected.PATCH("/me", grc.allowCitizenOnlyMiddleware, uc.UpdateCitizen)
 	}
 
 }

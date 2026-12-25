@@ -1,11 +1,11 @@
 info:
-  name: Update citizen by id [USER]
+  name: Update citizen info [USER]
   type: http
   seq: 3
 
 http:
   method: PATCH
-  url: "{{HOST}}/users/7db9f49a-a0b8-4e81-ab5b-3e81ea54a67c"
+  url: "{{HOST}}/citizens/7db9f49a-a0b8-4e81-ab5b-3e81ea54a67c"
   body:
     type: json
     data: |-

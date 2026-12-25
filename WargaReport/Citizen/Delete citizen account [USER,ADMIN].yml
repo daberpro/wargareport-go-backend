@@ -1,11 +1,11 @@
 info:
-  name: Delete citizen by id [USER,ADMIN]
+  name: Delete citizen account [USER,ADMIN]
   type: http
   seq: 4
 
 http:
   method: DELETE
-  url: "{{HOST}}/users/"
+  url: "{{HOST}}/citizens/"
   auth: inherit
 
 settings:

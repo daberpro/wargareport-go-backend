@@ -8,9 +8,9 @@ import (
 
 func InitAccountRouter(globalRouterConfig *GlobalRouterConfig) {
 
-	ar := repositories.NewAccountRepository(globalRouterConfig.dbconn)
+	ar := repositories.NewAccountRepository()
 	sr := repositories.NewSessionRepository(globalRouterConfig.dbconn)
-	as := services.NewAccountService(ar)
+	as := services.NewAccountService(ar, globalRouterConfig.dbconn)
 	ss := services.NewSessionService(sr)
 	ac := controllers.NewAccountController(as, ss)
 

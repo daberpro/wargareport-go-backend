@@ -7,20 +7,23 @@ import (
 	"github.com/daberpro/wargareport-go-backend/internals/dtos"
 	"github.com/daberpro/wargareport-go-backend/internals/models"
 	"github.com/daberpro/wargareport-go-backend/internals/repositories"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type AccountService struct {
-	ar *repositories.AccountRepository
+	ar     *repositories.AccountRepository
+	dbconn *pgxpool.Pool
 }
 
-func NewAccountService(ar *repositories.AccountRepository) *AccountService {
+func NewAccountService(ar *repositories.AccountRepository, dbconn *pgxpool.Pool) *AccountService {
 	return &AccountService{
-		ar: ar,
+		ar:     ar,
+		dbconn: dbconn,
 	}
 }
 
 func (as *AccountService) GetAllAccounts(ctx context.Context) (arbs []dtos.AccountResponseBody, er *apierrors.Error) {
-	ams, er := as.ar.GetAllAccounts(ctx)
+	ams, er := as.ar.GetAllAccounts(ctx, as.dbconn)
 	if er != nil {
 		return []dtos.AccountResponseBody{}, er
 	}
@@ -38,7 +41,7 @@ func (as *AccountService) GetAllAccounts(ctx context.Context) (arbs []dtos.Accou
 }
 
 func (as *AccountService) GetAccountById(ctx context.Context, id string) (arb dtos.AccountResponseBody, er *apierrors.Error) {
-	am, er := as.ar.GetAccountByID(ctx, id)
+	am, er := as.ar.GetAccountByID(ctx, as.dbconn, id)
 	if er != nil {
 		return dtos.AccountResponseBody{}, er
 	}
@@ -54,7 +57,7 @@ func (as *AccountService) GetAccountById(ctx context.Context, id string) (arb dt
 }
 
 func (as *AccountService) GetAccountWithPasswordByEmail(ctx context.Context, email string) (arb dtos.AccountResponseBody, er *apierrors.Error) {
-	am, er := as.ar.GetAccountByEmail(ctx, email)
+	am, er := as.ar.GetAccountByEmail(ctx, as.dbconn, email)
 	if er != nil {
 		return dtos.AccountResponseBody{}, er
 	}
@@ -71,7 +74,7 @@ func (as *AccountService) GetAccountWithPasswordByEmail(ctx context.Context, ema
 }
 
 func (as *AccountService) GetAccountByEmail(ctx context.Context, email string) (arb dtos.AccountResponseBody, er *apierrors.Error) {
-	am, er := as.ar.GetAccountByEmail(ctx, email)
+	am, er := as.ar.GetAccountByEmail(ctx, as.dbconn, email)
 	if er != nil {
 		return dtos.AccountResponseBody{}, er
 	}
@@ -87,7 +90,7 @@ func (as *AccountService) GetAccountByEmail(ctx context.Context, email string) (
 }
 
 func (as *AccountService) RegisterNewAccount(ctx context.Context, accountBody dtos.AccountRequestBody) (string, *apierrors.Error) {
-	return as.ar.Create(ctx, models.Account{
+	return as.ar.Create(ctx, as.dbconn, models.Account{
 		Email:    accountBody.Email,
 		Role:     accountBody.Role,
 		Password: accountBody.Password,
@@ -95,9 +98,9 @@ func (as *AccountService) RegisterNewAccount(ctx context.Context, accountBody dt
 }
 
 func (as *AccountService) DeleteAccountByID(ctx context.Context, id string) *apierrors.Error {
-	return as.ar.DeleteAccountByID(ctx, id)
+	return as.ar.DeleteAccountByID(ctx, as.dbconn, id)
 }
 
 func (as *AccountService) UpdateAccountByID(ctx context.Context, accountBody dtos.AccountRequestBody, id string) *apierrors.Error {
-	return as.ar.UpdateAccountByID(ctx, accountBody, id)
+	return as.ar.UpdateAccountByID(ctx, as.dbconn, accountBody, id)
 }

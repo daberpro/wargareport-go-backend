@@ -10,6 +10,7 @@ import (
 
 	"github.com/daberpro/wargareport-go-backend/internals/apierrors"
 	"github.com/daberpro/wargareport-go-backend/internals/dtos"
+	"github.com/daberpro/wargareport-go-backend/internals/lib"
 	"github.com/daberpro/wargareport-go-backend/internals/lib/enums"
 	"github.com/daberpro/wargareport-go-backend/internals/services"
 	"github.com/daberpro/wargareport-go-backend/pkg/argon2hash"
@@ -57,12 +58,26 @@ func (ar *AuthController) Login(ctx *gin.Context) {
 		return
 	}
 
+	validatorDefinition := lib.ValidatorDefinition{
+		"Email": {
+			"alias":    "email",
+			"required": "email is required",
+			"email":    "please use valid email format",
+		},
+		"Password": {
+			"alias":    "password",
+			"required": "password is required",
+		},
+	}
+
 	var loginBody dtos.AuthRequestBody
 	if err := ctx.ShouldBindWith(&loginBody, binding.JSON); err != nil {
-		log.Print(err.Error())
-		ctx.JSON(http.StatusInternalServerError, dtos.Response{
-			Message: "Internal server error",
-			Error:   true,
+		log.Println(err.Error())
+		wrongInputs := lib.GetValidatorError(err, validatorDefinition)
+		ctx.JSON(http.StatusBadRequest, dtos.Response{
+			Message:          "Bad request",
+			Error:            true,
+			ValidationErrors: wrongInputs,
 		})
 		return
 	}

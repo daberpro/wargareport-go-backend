@@ -6,20 +6,18 @@ import (
 	"log"
 
 	"github.com/daberpro/wargareport-go-backend/internals/apierrors"
+	"github.com/daberpro/wargareport-go-backend/internals/lib/globalinterface"
 	"github.com/daberpro/wargareport-go-backend/internals/models"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-type CitizenRepository struct {
-	dbconn *pgxpool.Pool
+type CitizenRepository struct{}
+
+func NewCitizenRepository() *CitizenRepository {
+	return &CitizenRepository{}
 }
 
-func NewCitizenRepository(dbconn *pgxpool.Pool) *CitizenRepository {
-	return &CitizenRepository{dbconn: dbconn}
-}
-
-func (cr *CitizenRepository) CreateCitizen(ctx context.Context, user models.Citizen) *apierrors.Error {
+func (cr *CitizenRepository) CreateCitizen(ctx context.Context, dbconn globalinterface.DBInterface, user models.Citizen) *apierrors.Error {
 	const query = `
 		INSERT INTO users (
 			account_id,
@@ -33,7 +31,7 @@ func (cr *CitizenRepository) CreateCitizen(ctx context.Context, user models.Citi
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
 	`
 
-	tag, err := cr.dbconn.Exec(ctx, query,
+	tag, err := dbconn.Exec(ctx, query,
 		user.Account.ID,
 		user.Fullname,
 		user.Phone,
@@ -54,7 +52,7 @@ func (cr *CitizenRepository) CreateCitizen(ctx context.Context, user models.Citi
 	return nil
 }
 
-func (cr *CitizenRepository) GetCitizenByID(ctx context.Context, id string) (models.Citizen, *apierrors.Error) {
+func (cr *CitizenRepository) GetCitizenByAccountID(ctx context.Context, dbconn globalinterface.DBInterface, id string) (models.Citizen, *apierrors.Error) {
 	var user models.Citizen
 
 	const query = `
@@ -78,10 +76,10 @@ func (cr *CitizenRepository) GetCitizenByID(ctx context.Context, id string) (mod
 			u.updated_at
 		FROM users u
 		JOIN accounts a ON u.account_id = a.id
-		WHERE u.id = $1
+		WHERE a.id = $1
 	`
 
-	err := cr.dbconn.QueryRow(ctx, query, id).Scan(
+	err := dbconn.QueryRow(ctx, query, id).Scan(
 		&user.ID,
 
 		&user.Account.ID,
@@ -113,7 +111,7 @@ func (cr *CitizenRepository) GetCitizenByID(ctx context.Context, id string) (mod
 	return user, nil
 }
 
-func (cr *CitizenRepository) GetAllCitizens(ctx context.Context) ([]models.Citizen, *apierrors.Error) {
+func (cr *CitizenRepository) GetAllCitizens(ctx context.Context, dbconn globalinterface.DBInterface) ([]models.Citizen, *apierrors.Error) {
 	users := make([]models.Citizen, 0, 20)
 
 	const query = `
@@ -138,7 +136,7 @@ func (cr *CitizenRepository) GetAllCitizens(ctx context.Context) ([]models.Citiz
 		LIMIT 20
 	`
 
-	rows, err := cr.dbconn.Query(ctx, query)
+	rows, err := dbconn.Query(ctx, query)
 	if err != nil {
 		log.Println(err.Error())
 		return users, apierrors.ErrorInternalServer
@@ -181,7 +179,7 @@ func (cr *CitizenRepository) GetAllCitizens(ctx context.Context) ([]models.Citiz
 	return users, nil
 }
 
-func (cr *CitizenRepository) GetCitizenByNIK(ctx context.Context, nik string) (models.Citizen, *apierrors.Error) {
+func (cr *CitizenRepository) GetCitizenByNIK(ctx context.Context, dbconn globalinterface.DBInterface, nik string) (models.Citizen, *apierrors.Error) {
 	query := `
 		SELECT 
 			id,
@@ -197,7 +195,7 @@ func (cr *CitizenRepository) GetCitizenByNIK(ctx context.Context, nik string) (m
 		WHERE nik=$1
 	`
 	var user models.Citizen
-	if err := cr.dbconn.QueryRow(ctx, query, nik).Scan(
+	if err := dbconn.QueryRow(ctx, query, nik).Scan(
 		&user.ID,
 		&user.Account.ID,
 		&user.Fullname,
@@ -218,7 +216,7 @@ func (cr *CitizenRepository) GetCitizenByNIK(ctx context.Context, nik string) (m
 	return user, nil
 }
 
-func (cr *CitizenRepository) UpdateCitizenByID(ctx context.Context, user models.Citizen, id string) *apierrors.Error {
+func (cr *CitizenRepository) UpdateCitizenByAccountID(ctx context.Context, dbconn globalinterface.DBInterface, user models.Citizen, id string) *apierrors.Error {
 	const query = `
 		UPDATE users
 		SET
@@ -228,10 +226,10 @@ func (cr *CitizenRepository) UpdateCitizenByID(ctx context.Context, user models.
 			sms_dispatch = CASE WHEN $4 != sms_dispatch THEN $4 ELSE sms_dispatch END,
 			weekly_subscription = CASE WHEN $5 != weekly_subscription THEN $5 ELSE weekly_subscription END,
 			updated_at = NOW()
-		WHERE id = $6
+		WHERE account_id = $6
 	`
 
-	tag, err := cr.dbconn.Exec(ctx, query,
+	tag, err := dbconn.Exec(ctx, query,
 		user.Fullname,
 		user.Phone,
 		user.EmailDispatch,
@@ -239,25 +237,6 @@ func (cr *CitizenRepository) UpdateCitizenByID(ctx context.Context, user models.
 		user.WeeklySubscription,
 		id,
 	)
-	if err != nil {
-		log.Println(err.Error())
-		return apierrors.ErrorInternalServer
-	}
-
-	if tag.RowsAffected() == 0 {
-		return apierrors.ErrorCitizenNotFound
-	}
-
-	return nil
-}
-
-func (cr *CitizenRepository) DeleteCitizenByID(ctx context.Context, id string) *apierrors.Error {
-	const query = `
-		DELETE FROM users
-		WHERE id = $1
-	`
-
-	tag, err := cr.dbconn.Exec(ctx, query, id)
 	if err != nil {
 		log.Println(err.Error())
 		return apierrors.ErrorInternalServer

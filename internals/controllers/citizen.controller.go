@@ -8,6 +8,8 @@ import (
 	"github.com/daberpro/wargareport-go-backend/internals/apierrors"
 	"github.com/daberpro/wargareport-go-backend/internals/dtos"
 	"github.com/daberpro/wargareport-go-backend/internals/lib"
+	"github.com/daberpro/wargareport-go-backend/internals/lib/enums"
+	"github.com/daberpro/wargareport-go-backend/internals/middlewares"
 	"github.com/daberpro/wargareport-go-backend/internals/services"
 	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
@@ -25,10 +27,28 @@ func NewCitizenController(us *services.CitizenService, as *services.AccountServi
 	}
 }
 
-func (uc *CitizenController) DeleteCitizenById(ctx *gin.Context) {
-	id := ctx.Param("id")
+func (uc *CitizenController) DeleteCitizen(ctx *gin.Context) {
 
-	citizen, err := uc.us.GetCitizenByID(ctx.Request.Context(), id)
+	var id string
+	account, err := middlewares.GetContextAccount(ctx)
+	if err != nil {
+		log.Println(err.Error.Error())
+		ctx.AbortWithStatusJSON(err.Code, dtos.Response{
+			Message: err.Error.Error(),
+			Error:   true,
+		})
+		return
+	}
+
+	if account.Role == enums.UserRoleCitizen {
+		id = account.ID
+	}
+
+	if account.Role == enums.UserRoleAdmin {
+		id = ctx.Param("id")
+	}
+
+	citizen, err := uc.us.GetCitizenByAccountId(ctx.Request.Context(), id)
 	if err != nil {
 		ctx.JSON(err.Code, dtos.Response{
 			Message: err.Error.Error(),
@@ -50,6 +70,7 @@ func (uc *CitizenController) DeleteCitizenById(ctx *gin.Context) {
 }
 
 func (uc *CitizenController) GetAllCitizens(ctx *gin.Context) {
+
 	citizens, err := uc.us.GetAllCitizens(ctx.Request.Context())
 	if err != nil {
 		ctx.JSON(err.Code, dtos.Response{
@@ -65,9 +86,26 @@ func (uc *CitizenController) GetAllCitizens(ctx *gin.Context) {
 	})
 }
 
-func (uc *CitizenController) GetCitizenById(ctx *gin.Context) {
-	id := ctx.Param("id")
-	citizen, err := uc.us.GetCitizenByID(ctx.Request.Context(), id)
+func (uc *CitizenController) GetCitizen(ctx *gin.Context) {
+	account, err := middlewares.GetContextAccount(ctx)
+	if err != nil {
+		log.Println(err.Error.Error())
+		ctx.AbortWithStatusJSON(err.Code, dtos.Response{
+			Message: err.Error.Error(),
+			Error:   true,
+		})
+		return
+	}
+
+	var id string
+	if account.Role == enums.UserRoleCitizen {
+		id = account.ID
+	}
+	if account.Role == enums.UserRoleAdmin {
+		id = ctx.Param("id")
+	}
+
+	citizen, err := uc.us.GetCitizenByAccountId(ctx.Request.Context(), id)
 	if err != nil {
 		ctx.JSON(err.Code, dtos.Response{
 			Message: err.Error.Error(),
@@ -88,7 +126,7 @@ func (uc *CitizenController) RegisterNewCitizen(ctx *gin.Context) {
 		"Fullname": {
 			"alias":    "fullname",
 			"max":      "citizen fullname cannot be more than 255",
-			"required": "citizen fullname cannot be more than 255",
+			"required": "citizen fullname ruquired",
 		},
 		"Phone": {
 			"alias": "phone",
@@ -105,7 +143,7 @@ func (uc *CitizenController) RegisterNewCitizen(ctx *gin.Context) {
 	if err := ctx.ShouldBindWith(&citizenBody, binding.JSON); err != nil {
 		log.Println(err.Error())
 		wrongInputs := lib.GetValidatorError(err, validatorDefinition)
-		ctx.JSON(http.StatusInternalServerError, dtos.Response{
+		ctx.JSON(http.StatusBadRequest, dtos.Response{
 			Message:          "Bad request",
 			Error:            true,
 			ValidationErrors: wrongInputs,
@@ -150,16 +188,7 @@ func (uc *CitizenController) RegisterNewCitizen(ctx *gin.Context) {
 	}
 
 	// CREATION
-	accountId, creationAccErr := uc.as.RegisterNewAccount(ctx, citizenBody.Account)
-	if creationAccErr != nil {
-		ctx.JSON(creationAccErr.Code, dtos.Response{
-			Message: creationAccErr.Error.Error(),
-			Error:   true,
-		})
-		return
-	}
 
-	citizenBody.Account.ID = accountId
 	if err := uc.us.RegisterNewCitizen(ctx.Request.Context(), citizenBody); err != nil {
 		ctx.JSON(err.Code, dtos.Response{
 			Message: err.Error.Error(),
@@ -172,7 +201,17 @@ func (uc *CitizenController) RegisterNewCitizen(ctx *gin.Context) {
 	})
 }
 
-func (uc *CitizenController) UpdateCitizenById(ctx *gin.Context) {
+func (uc *CitizenController) UpdateCitizen(ctx *gin.Context) {
+
+	account, err := middlewares.GetContextAccount(ctx)
+	if err != nil {
+		log.Println(err.Error.Error())
+		ctx.AbortWithStatusJSON(err.Code, dtos.Response{
+			Message: err.Error.Error(),
+			Error:   true,
+		})
+		return
+	}
 
 	validatorDefinition := lib.ValidatorDefinition{
 		"Fullname": {
@@ -185,7 +224,6 @@ func (uc *CitizenController) UpdateCitizenById(ctx *gin.Context) {
 		},
 	}
 
-	id := ctx.Param("id")
 	var citizenBody dtos.CitizenUpdateRequestBody
 	if err := ctx.ShouldBindWith(&citizenBody, binding.JSON); err != nil {
 		log.Println(err.Error())
@@ -197,7 +235,8 @@ func (uc *CitizenController) UpdateCitizenById(ctx *gin.Context) {
 		})
 		return
 	}
-	if err := uc.us.UpdateCitizenByID(ctx.Request.Context(), citizenBody, id); err != nil {
+
+	if err := uc.us.UpdateCitizenByAccountID(ctx.Request.Context(), citizenBody, account.ID); err != nil {
 		ctx.JSON(err.Code, dtos.Response{
 			Message: err.Error.Error(),
 			Error:   true,
