@@ -13,22 +13,22 @@ import (
 	"github.com/gin-gonic/gin/binding"
 )
 
-type UserController struct {
-	us *services.UserService
+type CitizenController struct {
+	us *services.CitizenService
 	as *services.AccountService
 }
 
-func NewUserController(us *services.UserService, as *services.AccountService) *UserController {
-	return &UserController{
+func NewCitizenController(us *services.CitizenService, as *services.AccountService) *CitizenController {
+	return &CitizenController{
 		us: us,
 		as: as,
 	}
 }
 
-func (uc *UserController) DeleteUserById(ctx *gin.Context) {
+func (uc *CitizenController) DeleteCitizenById(ctx *gin.Context) {
 	id := ctx.Param("id")
 
-	user, err := uc.us.GetUserByID(ctx.Request.Context(), id)
+	citizen, err := uc.us.GetCitizenByID(ctx.Request.Context(), id)
 	if err != nil {
 		ctx.JSON(err.Code, dtos.Response{
 			Message: err.Error.Error(),
@@ -37,7 +37,7 @@ func (uc *UserController) DeleteUserById(ctx *gin.Context) {
 		return
 	}
 
-	if err := uc.as.DeleteAccountByID(ctx.Request.Context(), user.Account.ID); err != nil {
+	if err := uc.as.DeleteAccountByID(ctx.Request.Context(), citizen.Account.ID); err != nil {
 		ctx.JSON(err.Code, dtos.Response{
 			Message: err.Error.Error(),
 			Error:   true,
@@ -45,12 +45,12 @@ func (uc *UserController) DeleteUserById(ctx *gin.Context) {
 		return
 	}
 	ctx.JSON(http.StatusOK, dtos.Response{
-		Message: "Success delete user",
+		Message: "Success deleted",
 	})
 }
 
-func (uc *UserController) GetAllUsers(ctx *gin.Context) {
-	users, err := uc.us.GetAllUsers(ctx.Request.Context())
+func (uc *CitizenController) GetAllCitizens(ctx *gin.Context) {
+	citizens, err := uc.us.GetAllCitizens(ctx.Request.Context())
 	if err != nil {
 		ctx.JSON(err.Code, dtos.Response{
 			Message: err.Error.Error(),
@@ -61,13 +61,13 @@ func (uc *UserController) GetAllUsers(ctx *gin.Context) {
 
 	ctx.JSON(http.StatusOK, dtos.Response{
 		Message: "Ok",
-		Data:    users,
+		Data:    citizens,
 	})
 }
 
-func (uc *UserController) GetUserById(ctx *gin.Context) {
+func (uc *CitizenController) GetCitizenById(ctx *gin.Context) {
 	id := ctx.Param("id")
-	user, err := uc.us.GetUserByID(ctx.Request.Context(), id)
+	citizen, err := uc.us.GetCitizenByID(ctx.Request.Context(), id)
 	if err != nil {
 		ctx.JSON(err.Code, dtos.Response{
 			Message: err.Error.Error(),
@@ -78,17 +78,17 @@ func (uc *UserController) GetUserById(ctx *gin.Context) {
 
 	ctx.JSON(http.StatusOK, dtos.Response{
 		Message: "Ok",
-		Data:    user,
+		Data:    citizen,
 	})
 }
 
-func (uc *UserController) RegisterNewUser(ctx *gin.Context) {
+func (uc *CitizenController) RegisterNewCitizen(ctx *gin.Context) {
 
 	validatorDefinition := lib.ValidatorDefinition{
 		"Fullname": {
 			"alias":    "fullname",
-			"max":      "user fullname cannot be more than 255",
-			"required": "user fullname cannot be more than 255",
+			"max":      "citizen fullname cannot be more than 255",
+			"required": "citizen fullname cannot be more than 255",
 		},
 		"Phone": {
 			"alias": "phone",
@@ -101,8 +101,8 @@ func (uc *UserController) RegisterNewUser(ctx *gin.Context) {
 		},
 	}
 
-	var userBody dtos.UserRequestBody
-	if err := ctx.ShouldBindWith(&userBody, binding.JSON); err != nil {
+	var citizenBody dtos.CitizenRequestBody
+	if err := ctx.ShouldBindWith(&citizenBody, binding.JSON); err != nil {
 		log.Println(err.Error())
 		wrongInputs := lib.GetValidatorError(err, validatorDefinition)
 		ctx.JSON(http.StatusInternalServerError, dtos.Response{
@@ -114,7 +114,7 @@ func (uc *UserController) RegisterNewUser(ctx *gin.Context) {
 	}
 
 	// ACCOUNT CHECK
-	account, accErr := uc.as.GetAccountByEmail(ctx.Request.Context(), userBody.Account.Email)
+	account, accErr := uc.as.GetAccountByEmail(ctx.Request.Context(), citizenBody.Account.Email)
 	if accErr != nil && !errors.Is(accErr.Error, apierrors.ErrorAccountNotFound.Error) {
 		ctx.JSON(accErr.Code, dtos.Response{
 			Message: accErr.Error.Error(),
@@ -132,16 +132,16 @@ func (uc *UserController) RegisterNewUser(ctx *gin.Context) {
 	}
 
 	// USER CHECK
-	user, userErr := uc.us.GetUserByNIK(ctx.Request.Context(), userBody.NIK)
-	if userErr != nil && !errors.Is(userErr.Error, apierrors.ErrorUserNotFound.Error) {
-		ctx.JSON(userErr.Code, dtos.Response{
-			Message: userErr.Error.Error(),
+	citizen, citizenErr := uc.us.GetCitizenByNIK(ctx.Request.Context(), citizenBody.NIK)
+	if citizenErr != nil && !errors.Is(citizenErr.Error, apierrors.ErrorCitizenNotFound.Error) {
+		ctx.JSON(citizenErr.Code, dtos.Response{
+			Message: citizenErr.Error.Error(),
 			Error:   true,
 		})
 		return
 	}
 
-	if user.ID != "" {
+	if citizen.ID != "" {
 		ctx.JSON(http.StatusConflict, dtos.Response{
 			Message: "Email or NIK already registered",
 			Error:   true,
@@ -150,7 +150,7 @@ func (uc *UserController) RegisterNewUser(ctx *gin.Context) {
 	}
 
 	// CREATION
-	accountId, creationAccErr := uc.as.RegisterNewAccount(ctx, userBody.Account)
+	accountId, creationAccErr := uc.as.RegisterNewAccount(ctx, citizenBody.Account)
 	if creationAccErr != nil {
 		ctx.JSON(creationAccErr.Code, dtos.Response{
 			Message: creationAccErr.Error.Error(),
@@ -159,8 +159,8 @@ func (uc *UserController) RegisterNewUser(ctx *gin.Context) {
 		return
 	}
 
-	userBody.Account.ID = accountId
-	if err := uc.us.RegisterNewUser(ctx.Request.Context(), userBody); err != nil {
+	citizenBody.Account.ID = accountId
+	if err := uc.us.RegisterNewCitizen(ctx.Request.Context(), citizenBody); err != nil {
 		ctx.JSON(err.Code, dtos.Response{
 			Message: err.Error.Error(),
 			Error:   true,
@@ -168,16 +168,16 @@ func (uc *UserController) RegisterNewUser(ctx *gin.Context) {
 		return
 	}
 	ctx.JSON(http.StatusCreated, dtos.Response{
-		Message: "User created",
+		Message: "Citizen created",
 	})
 }
 
-func (uc *UserController) UpdateUserById(ctx *gin.Context) {
+func (uc *CitizenController) UpdateCitizenById(ctx *gin.Context) {
 
 	validatorDefinition := lib.ValidatorDefinition{
 		"Fullname": {
 			"alias": "fullname",
-			"max":   "user fullname cannot be more than 255",
+			"max":   "citizen fullname cannot be more than 255",
 		},
 		"Phone": {
 			"alias": "phone",
@@ -186,8 +186,8 @@ func (uc *UserController) UpdateUserById(ctx *gin.Context) {
 	}
 
 	id := ctx.Param("id")
-	var userBody dtos.UserUpdateRequestBody
-	if err := ctx.ShouldBindWith(&userBody, binding.JSON); err != nil {
+	var citizenBody dtos.CitizenUpdateRequestBody
+	if err := ctx.ShouldBindWith(&citizenBody, binding.JSON); err != nil {
 		log.Println(err.Error())
 		wrongInputs := lib.GetValidatorError(err, validatorDefinition)
 		ctx.JSON(http.StatusBadRequest, dtos.Response{
@@ -197,7 +197,7 @@ func (uc *UserController) UpdateUserById(ctx *gin.Context) {
 		})
 		return
 	}
-	if err := uc.us.UpdateUserByID(ctx.Request.Context(), userBody, id); err != nil {
+	if err := uc.us.UpdateCitizenByID(ctx.Request.Context(), citizenBody, id); err != nil {
 		ctx.JSON(err.Code, dtos.Response{
 			Message: err.Error.Error(),
 			Error:   true,
@@ -205,6 +205,6 @@ func (uc *UserController) UpdateUserById(ctx *gin.Context) {
 		return
 	}
 	ctx.JSON(http.StatusOK, dtos.Response{
-		Message: "User updated",
+		Message: "Citizen updated",
 	})
 }

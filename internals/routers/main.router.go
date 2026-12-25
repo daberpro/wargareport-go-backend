@@ -3,6 +3,7 @@ package routers
 import (
 	"os"
 
+	"github.com/daberpro/wargareport-go-backend/internals/lib/enums"
 	"github.com/daberpro/wargareport-go-backend/internals/middlewares"
 	"github.com/daberpro/wargareport-go-backend/internals/repositories"
 	"github.com/daberpro/wargareport-go-backend/internals/services"
@@ -11,9 +12,14 @@ import (
 )
 
 type GlobalRouterConfig struct {
-	router         *gin.Engine
-	dbconn         *pgxpool.Pool
-	authMiddleware gin.HandlerFunc
+	router                               *gin.Engine
+	dbconn                               *pgxpool.Pool
+	authMiddleware                       gin.HandlerFunc
+	allowCitizenOnlyMiddleware           gin.HandlerFunc
+	allowOfficerOnlyMiddleware           gin.HandlerFunc
+	allowAdminOnlyMiddleware             gin.HandlerFunc
+	allowCitizenAndAdminOnlyMiddleware   gin.HandlerFunc
+	allowCitizenAndOfficerOnlyMiddleware gin.HandlerFunc
 }
 
 func InitRouters(router *gin.Engine, dbconn *pgxpool.Pool) {
@@ -33,10 +39,27 @@ func InitRouters(router *gin.Engine, dbconn *pgxpool.Pool) {
 			os.Getenv("JWT_SECRET"),
 			os.Getenv("JWT_ISSUER"),
 		),
+		allowCitizenOnlyMiddleware: middlewares.AuthRole(
+			enums.UserRoleCitizen,
+		),
+		allowOfficerOnlyMiddleware: middlewares.AuthRole(
+			enums.UserRoleOfficer,
+		),
+		allowAdminOnlyMiddleware: middlewares.AuthRole(
+			enums.UserRoleAdmin,
+		),
+		allowCitizenAndAdminOnlyMiddleware: middlewares.AuthRole(
+			enums.UserRoleAdmin,
+			enums.UserRoleCitizen,
+		),
+		allowCitizenAndOfficerOnlyMiddleware: middlewares.AuthRole(
+			enums.UserRoleCitizen,
+			enums.UserRoleOfficer,
+		),
 	}
 
 	InitAuthRouter(&config)
 	InitAccountRouter(&config)
-	InitUserRouter(&config)
+	InitCitizenRouter(&config)
 
 }

@@ -4,7 +4,7 @@ import (
 	"time"
 )
 
-type User struct {
+type Citizen struct {
 	ID                 string     `db:"id"`
 	Fullname           string     `db:"fullname"`
 	Phone              string     `db:"phone"`

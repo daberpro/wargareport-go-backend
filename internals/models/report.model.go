@@ -20,7 +20,7 @@ type Report struct {
 	CreatedAt    time.Time    `db:"created_at"`
 	UpdatedAt    *time.Time   `db:"updated_at"`
 	Priority     string       `db:"priority"`
-	User         User
+	Citizen      Citizen
 	Officer      *Officer
 	Category     Category
 }

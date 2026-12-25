@@ -75,9 +75,9 @@ CREATE TABLE officers (
     UNIQUE(agency_id, badge_number)
 );
 
--- USERS
+-- CITIZENS
 
-CREATE TABLE users (
+CREATE TABLE citizens (
     id UUID DEFAULT gen_random_uuid(),
     account_id UUID NOT NULL UNIQUE
         REFERENCES accounts(id) ON DELETE CASCADE,
@@ -134,7 +134,7 @@ CREATE TABLE reports (
     category_id UUID NOT NULL
         REFERENCES categories(id) ON DELETE RESTRICT,
     user_id UUID NOT NULL
-        REFERENCES users(id) ON DELETE RESTRICT,
+        REFERENCES citizens(id) ON DELETE RESTRICT,
     officer_id UUID
         REFERENCES officers(id) ON DELETE SET NULL,
     priority priority_enum DEFAULT 'medium',
@@ -147,7 +147,7 @@ CREATE TABLE report_upvotes (
     report_id VARCHAR(13) NOT NULL
         REFERENCES reports(id) ON DELETE CASCADE,
     user_id UUID NOT NULL
-        REFERENCES users(id) ON DELETE CASCADE,
+        REFERENCES citizens(id) ON DELETE CASCADE,
     PRIMARY KEY(report_id, user_id)
 );
 
@@ -172,7 +172,7 @@ CREATE TABLE notifications (
     report_id VARCHAR(13) NOT NULL
         REFERENCES reports(id) ON DELETE CASCADE,
     user_id UUID NOT NULL
-        REFERENCES users(id) ON DELETE CASCADE,
+        REFERENCES citizens(id) ON DELETE CASCADE,
     title VARCHAR(200) NOT NULL,
     category notification_category_enum,
     created_at TIMESTAMP DEFAULT NOW(),

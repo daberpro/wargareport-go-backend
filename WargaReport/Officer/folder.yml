@@ -1,0 +1,7 @@
+info:
+  name: Officer
+  type: folder
+  seq: 4
+
+request:
+  auth: inherit

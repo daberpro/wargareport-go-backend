@@ -4,9 +4,12 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"os"
+	"strconv"
 
 	"github.com/daberpro/wargareport-go-backend/internals/apierrors"
 	"github.com/daberpro/wargareport-go-backend/internals/dtos"
+	"github.com/daberpro/wargareport-go-backend/internals/lib/enums"
 	"github.com/daberpro/wargareport-go-backend/internals/services"
 	"github.com/daberpro/wargareport-go-backend/pkg/jsonwebtoken"
 	"github.com/gin-gonic/gin"
@@ -26,6 +29,10 @@ func NewAccountController(as *services.AccountService, ss *services.SessionServi
 }
 
 func (ac *AccountController) LogoutAccount(ctx *gin.Context) {
+
+	cookieDomain := os.Getenv("COOKIE_DOMAIN")
+	cookieSecure := os.Getenv("COOKIE_SECURE")
+
 	rawAccount, ok := ctx.Get("account")
 	if !ok {
 		ctx.JSON(http.StatusUnauthorized, dtos.Response{
@@ -51,6 +58,18 @@ func (ac *AccountController) LogoutAccount(ctx *gin.Context) {
 		})
 		return
 	}
+
+	ctx.SetSameSite(http.SameSiteLaxMode)
+	isCookieNeedSecure, _ := strconv.ParseBool(cookieSecure)
+	ctx.SetCookie(
+		string(enums.DefaultConfigCookieName),
+		"",
+		-1,
+		"/",
+		cookieDomain,
+		isCookieNeedSecure,
+		true,
+	)
 	ctx.JSON(http.StatusOK, dtos.Response{
 		Message: "Session deleted",
 	})

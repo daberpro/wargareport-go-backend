@@ -9,80 +9,80 @@ import (
 	"github.com/daberpro/wargareport-go-backend/internals/repositories"
 )
 
-type UserService struct {
-	ur *repositories.UserRepository
+type CitizenService struct {
+	ur *repositories.CitizenRepository
 }
 
-func NewUserService(ur *repositories.UserRepository) *UserService {
-	return &UserService{
+func NewCitizenService(ur *repositories.CitizenRepository) *CitizenService {
+	return &CitizenService{
 		ur: ur,
 	}
 }
 
-func (us *UserService) GetAllUsers(ctx context.Context) (urbs []dtos.UserResponseBody, er *apierrors.Error) {
-	ums, er := us.ur.GetAllUsers(ctx)
+func (cs *CitizenService) GetAllCitizens(ctx context.Context) (crbs []dtos.CitizenResponseBody, er *apierrors.Error) {
+	cms, er := cs.ur.GetAllCitizens(ctx)
 	if er != nil {
-		return []dtos.UserResponseBody{}, er
+		return []dtos.CitizenResponseBody{}, er
 	}
 
-	urbs = make([]dtos.UserResponseBody, 0, 20)
-	for _, um := range ums {
-		urbs = append(urbs, dtos.UserResponseBody{
-			ID: um.ID,
+	crbs = make([]dtos.CitizenResponseBody, 0, 20)
+	for _, cm := range cms {
+		crbs = append(crbs, dtos.CitizenResponseBody{
+			ID: cm.ID,
 			Account: dtos.AccountResponseBody{
-				ID:        um.Account.ID,
-				Email:     um.Account.Email,
-				Role:      um.Account.Role,
-				Avatar:    um.Account.Avatar,
-				CreatedAt: um.Account.CreatedAt,
-				UpdatedAt: um.Account.UpdatedAt,
+				ID:        cm.Account.ID,
+				Email:     cm.Account.Email,
+				Role:      cm.Account.Role,
+				Avatar:    cm.Account.Avatar,
+				CreatedAt: cm.Account.CreatedAt,
+				UpdatedAt: cm.Account.UpdatedAt,
 			},
-			Fullname:           um.Fullname,
-			Phone:              um.Phone,
-			NIK:                um.NIK,
-			EmailDispatch:      um.EmailDispatch,
-			SMSDispatch:        um.SMSDispatch,
-			WeeklySubscription: um.WeeklySubscription,
-			UpdatedAt:          um.UpdatedAt,
+			Fullname:           cm.Fullname,
+			Phone:              cm.Phone,
+			NIK:                cm.NIK,
+			EmailDispatch:      cm.EmailDispatch,
+			SMSDispatch:        cm.SMSDispatch,
+			WeeklySubscription: cm.WeeklySubscription,
+			UpdatedAt:          cm.UpdatedAt,
 		})
 	}
 	return
 }
 
-func (us *UserService) GetUserByID(ctx context.Context, id string) (urb dtos.UserResponseBody, er *apierrors.Error) {
-	um, er := us.ur.GetUserByID(ctx, id)
+func (cs *CitizenService) GetCitizenByID(ctx context.Context, id string) (urb dtos.CitizenResponseBody, er *apierrors.Error) {
+	cm, er := cs.ur.GetCitizenByID(ctx, id)
 	if er != nil {
-		return dtos.UserResponseBody{}, er
+		return dtos.CitizenResponseBody{}, er
 	}
 
-	urb = dtos.UserResponseBody{
-		ID: um.ID,
+	urb = dtos.CitizenResponseBody{
+		ID: cm.ID,
 		Account: dtos.AccountResponseBody{
-			ID:        um.Account.ID,
-			Email:     um.Account.Email,
-			Role:      um.Account.Role,
-			Avatar:    um.Account.Avatar,
-			CreatedAt: um.Account.CreatedAt,
-			UpdatedAt: um.Account.UpdatedAt,
+			ID:        cm.Account.ID,
+			Email:     cm.Account.Email,
+			Role:      cm.Account.Role,
+			Avatar:    cm.Account.Avatar,
+			CreatedAt: cm.Account.CreatedAt,
+			UpdatedAt: cm.Account.UpdatedAt,
 		},
-		Fullname:           um.Fullname,
-		Phone:              um.Phone,
-		NIK:                um.NIK,
-		EmailDispatch:      um.EmailDispatch,
-		SMSDispatch:        um.SMSDispatch,
-		WeeklySubscription: um.WeeklySubscription,
-		UpdatedAt:          um.UpdatedAt,
+		Fullname:           cm.Fullname,
+		Phone:              cm.Phone,
+		NIK:                cm.NIK,
+		EmailDispatch:      cm.EmailDispatch,
+		SMSDispatch:        cm.SMSDispatch,
+		WeeklySubscription: cm.WeeklySubscription,
+		UpdatedAt:          cm.UpdatedAt,
 	}
 
 	return
 }
 
-func (us *UserService) DeleteUserByID(ctx context.Context, id string) *apierrors.Error {
-	return us.ur.DeleteUserByID(ctx, id)
+func (cs *CitizenService) DeleteCitizenByID(ctx context.Context, id string) *apierrors.Error {
+	return cs.ur.DeleteCitizenByID(ctx, id)
 }
 
-func (us *UserService) RegisterNewUser(ctx context.Context, userBody dtos.UserRequestBody) *apierrors.Error {
-	return us.ur.CreateUser(ctx, models.User{
+func (cs *CitizenService) RegisterNewCitizen(ctx context.Context, userBody dtos.CitizenRequestBody) *apierrors.Error {
+	return cs.ur.CreateCitizen(ctx, models.Citizen{
 		Account: models.Account{
 			ID: userBody.Account.ID,
 		},
@@ -92,8 +92,8 @@ func (us *UserService) RegisterNewUser(ctx context.Context, userBody dtos.UserRe
 	})
 }
 
-func (us *UserService) UpdateUserByID(ctx context.Context, userBody dtos.UserUpdateRequestBody, id string) *apierrors.Error {
-	return us.ur.UpdateUserByID(ctx, models.User{
+func (cs *CitizenService) UpdateCitizenByID(ctx context.Context, userBody dtos.CitizenUpdateRequestBody, id string) *apierrors.Error {
+	return cs.ur.UpdateCitizenByID(ctx, models.Citizen{
 		Fullname:           userBody.Fullname,
 		Phone:              userBody.Phone,
 		EmailDispatch:      userBody.EmailDispatch,
@@ -102,16 +102,16 @@ func (us *UserService) UpdateUserByID(ctx context.Context, userBody dtos.UserUpd
 	}, id)
 }
 
-func (us *UserService) GetUserByNIK(ctx context.Context, nik string) (dtos.UserResponseBody, *apierrors.Error) {
-	um, err := us.ur.GetUserByNIK(ctx, nik)
+func (cs *CitizenService) GetCitizenByNIK(ctx context.Context, nik string) (dtos.CitizenResponseBody, *apierrors.Error) {
+	cm, err := cs.ur.GetCitizenByNIK(ctx, nik)
 	if err != nil {
-		return dtos.UserResponseBody{}, err
+		return dtos.CitizenResponseBody{}, err
 	}
 
-	return dtos.UserResponseBody{
-		ID:       um.ID,
-		Fullname: um.Fullname,
-		Phone:    um.Phone,
-		NIK:      um.NIK,
+	return dtos.CitizenResponseBody{
+		ID:       cm.ID,
+		Fullname: cm.Fullname,
+		Phone:    cm.Phone,
+		NIK:      cm.NIK,
 	}, nil
 }

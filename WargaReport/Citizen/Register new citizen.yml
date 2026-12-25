@@ -1,0 +1,29 @@
+info:
+  name: Register new citizen
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{HOST}}/users/register"
+  body:
+    type: json
+    data: |
+      {
+          "fullname": "Gua",
+          "phone": "+628215473356",
+          "nik": "1234567890123458",
+          "account": {
+              "email": "dab@my.id",
+              "role": "citizen",
+              "password": "123123"
+          }
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -57,11 +57,11 @@ func (rs *ReportServices) GetAllReports(ctx context.Context) (rrbs []dtos.Report
 					AvgResponseTime: rm.Category.Agency.AvgResponseTime,
 				},
 			},
-			User: dtos.UserResponseBody{
-				ID:       rm.User.ID,
-				Fullname: rm.User.Fullname,
+			Citizen: dtos.CitizenResponseBody{
+				ID:       rm.Citizen.ID,
+				Fullname: rm.Citizen.Fullname,
 				Account: dtos.AccountResponseBody{
-					Email: rm.User.Account.Email,
+					Email: rm.Citizen.Account.Email,
 				},
 			},
 			Priority: rm.Priority,
@@ -105,11 +105,11 @@ func (rs *ReportServices) GetReportByID(ctx context.Context, id string) (rrb dto
 				AvgResponseTime: rm.Category.Agency.AvgResponseTime,
 			},
 		},
-		User: dtos.UserResponseBody{
-			ID:       rm.User.ID,
-			Fullname: rm.User.Fullname,
+		Citizen: dtos.CitizenResponseBody{
+			ID:       rm.Citizen.ID,
+			Fullname: rm.Citizen.Fullname,
 			Account: dtos.AccountResponseBody{
-				Email: rm.User.Account.Email,
+				Email: rm.Citizen.Account.Email,
 			},
 		},
 		Priority: rm.Priority,

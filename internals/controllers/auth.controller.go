@@ -4,10 +4,13 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"os"
+	"strconv"
 	"time"
 
 	"github.com/daberpro/wargareport-go-backend/internals/apierrors"
 	"github.com/daberpro/wargareport-go-backend/internals/dtos"
+	"github.com/daberpro/wargareport-go-backend/internals/lib/enums"
 	"github.com/daberpro/wargareport-go-backend/internals/services"
 	"github.com/daberpro/wargareport-go-backend/pkg/argon2hash"
 	"github.com/daberpro/wargareport-go-backend/pkg/jsonwebtoken"
@@ -33,6 +36,27 @@ func NewAuthController(aus *services.AuthService, acs *services.AccountService, 
 }
 
 func (ar *AuthController) Login(ctx *gin.Context) {
+
+	cookieDomain := os.Getenv("COOKIE_DOMAIN")
+	cookieSecure := os.Getenv("COOKIE_SECURE")
+
+	cookieToken, cookieErr := ctx.Cookie(string(enums.DefaultConfigCookieName))
+	if cookieErr != nil && !errors.Is(cookieErr, http.ErrNoCookie) {
+		ctx.JSON(http.StatusInternalServerError, dtos.Response{
+			Message: "Internal server error",
+			Error:   true,
+		})
+		return
+	}
+
+	if cookieErr == nil && cookieToken != "" {
+		ctx.JSON(http.StatusConflict, dtos.Response{
+			Message: "Already logged in, please logout first",
+			Error:   true,
+		})
+		return
+	}
+
 	var loginBody dtos.AuthRequestBody
 	if err := ctx.ShouldBindWith(&loginBody, binding.JSON); err != nil {
 		log.Print(err.Error())
@@ -113,6 +137,19 @@ func (ar *AuthController) Login(ctx *gin.Context) {
 		})
 		return
 	}
+
+	maxAge := int(time.Until(jwtClaims.ExpiresAt.Time).Seconds())
+	isCookieNeedSecure, _ := strconv.ParseBool(cookieSecure)
+	ctx.SetSameSite(http.SameSiteLaxMode)
+	ctx.SetCookie(
+		string(enums.DefaultConfigCookieName),
+		token,
+		maxAge,
+		"/",
+		cookieDomain,
+		isCookieNeedSecure,
+		true,
+	)
 
 	ctx.JSON(http.StatusOK, dtos.Response{
 		Message: "Login success",

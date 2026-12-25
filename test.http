@@ -1,16 +1,13 @@
 @host=127.0.0.1:8080
-@user-token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJkYWJlcmRldiIsImV4cCI6MTc5ODI3OTQxNSwiaWF0IjoxNzk4MTkzMDE1LCJhY2NvdW50X2luZm8iOnsiaWQiOiI2NWNlNjBhOS1iYzNkLTQyMjMtODQyNy1jOWQ3MzFmMDA5ODYiLCJlbWFpbCI6ImRhYkBteS5pZCIsInJvbGUiOiJjaXRpemVuIn19.SnrEbjbg_yQzh_6SOyq4nycFoAiBwY9CSAKntaJoWVQ
 @user-id=7db9f49a-a0b8-4e81-ab5b-3e81ea54a67c
 
 ## Get all users
 GET /users
 Host: {{host}}
-Authorization: Bearer {{user-token}}
 
 ### Register user
 POST /users/register
 Host: {{host}}
-Authorization: Bearer {{user-token}}
 
 {
     "fullname": "Gua",
@@ -26,12 +23,10 @@ Authorization: Bearer {{user-token}}
 ### Get user by id
 GET /users/{{user-id}}
 Host: {{host}}
-Authorization: Bearer {{user-token}}
 
 ### Update user
 PATCH /users/{{user-id}}
 Host: {{host}}
-Authorization: Bearer {{user-token}}
 
 {
     "fullname": "Ari mantap"
@@ -40,7 +35,6 @@ Authorization: Bearer {{user-token}}
 ### Delete User
 DELETE /users/{{user-id}}
 Host: {{host}}
-Authorization: Bearer {{user-token}}
 
 ### Login user
 POST /auth/login
@@ -54,5 +48,4 @@ Host: {{host}}
 ### Logout account
 DELETE /accounts/logout
 Host: {{host}}
-Authorization: Bearer {{user-token}}
 

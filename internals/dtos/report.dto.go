@@ -15,7 +15,7 @@ type ReportRequestBody struct {
 	SMSAlert     bool                  `json:"sms_alert"`
 	ReportStatus string                `json:"report_status"`
 	Category     string                `json:"category_id"`
-	UserId       string                `json:"user_id"`
+	CitizenId    string                `json:"user_id"`
 	Priority     string                `json:"priority"`
 	Evidences    []EvidenceRequestBody `json:"evidences"`
 	Upvotes      uint64                `json:"upvotes"`
@@ -41,7 +41,7 @@ type ReportResponseBody struct {
 	CreatedAt    time.Time              `json:"created_at"`
 	UpdatedAt    *time.Time             `json:"updated_at"`
 	Category     CategoryResponseBody   `json:"category"`
-	User         UserResponseBody       `json:"user"`
+	Citizen      CitizenResponseBody    `json:"user"`
 	Officer      *OfficerResponseBody   `json:"officer"`
 	Priority     string                 `json:"priority"`
 	Evidences    []EvidenceResponseBody `json:"evidences"`

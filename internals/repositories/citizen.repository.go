@@ -11,15 +11,15 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-type UserRepository struct {
+type CitizenRepository struct {
 	dbconn *pgxpool.Pool
 }
 
-func NewUserRepository(dbconn *pgxpool.Pool) *UserRepository {
-	return &UserRepository{dbconn: dbconn}
+func NewCitizenRepository(dbconn *pgxpool.Pool) *CitizenRepository {
+	return &CitizenRepository{dbconn: dbconn}
 }
 
-func (ur *UserRepository) CreateUser(ctx context.Context, user models.User) *apierrors.Error {
+func (cr *CitizenRepository) CreateCitizen(ctx context.Context, user models.Citizen) *apierrors.Error {
 	const query = `
 		INSERT INTO users (
 			account_id,
@@ -33,7 +33,7 @@ func (ur *UserRepository) CreateUser(ctx context.Context, user models.User) *api
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
 	`
 
-	tag, err := ur.dbconn.Exec(ctx, query,
+	tag, err := cr.dbconn.Exec(ctx, query,
 		user.Account.ID,
 		user.Fullname,
 		user.Phone,
@@ -44,18 +44,18 @@ func (ur *UserRepository) CreateUser(ctx context.Context, user models.User) *api
 	)
 	if err != nil {
 		log.Println(err.Error())
-		return apierrors.ErrorUserFailedToCreate
+		return apierrors.ErrorCitizenFailedToCreate
 	}
 
 	if tag.RowsAffected() == 0 {
-		return apierrors.ErrorUserFailedToCreate
+		return apierrors.ErrorCitizenFailedToCreate
 	}
 
 	return nil
 }
 
-func (ur *UserRepository) GetUserByID(ctx context.Context, id string) (models.User, *apierrors.Error) {
-	var user models.User
+func (cr *CitizenRepository) GetCitizenByID(ctx context.Context, id string) (models.Citizen, *apierrors.Error) {
+	var user models.Citizen
 
 	const query = `
 		SELECT
@@ -81,7 +81,7 @@ func (ur *UserRepository) GetUserByID(ctx context.Context, id string) (models.Us
 		WHERE u.id = $1
 	`
 
-	err := ur.dbconn.QueryRow(ctx, query, id).Scan(
+	err := cr.dbconn.QueryRow(ctx, query, id).Scan(
 		&user.ID,
 
 		&user.Account.ID,
@@ -104,7 +104,7 @@ func (ur *UserRepository) GetUserByID(ctx context.Context, id string) (models.Us
 		log.Println(err.Error())
 
 		if errors.Is(err, pgx.ErrNoRows) {
-			return user, apierrors.ErrorUserNotFound
+			return user, apierrors.ErrorCitizenNotFound
 		}
 
 		return user, apierrors.ErrorInternalServer
@@ -113,8 +113,8 @@ func (ur *UserRepository) GetUserByID(ctx context.Context, id string) (models.Us
 	return user, nil
 }
 
-func (ur *UserRepository) GetAllUsers(ctx context.Context) ([]models.User, *apierrors.Error) {
-	users := make([]models.User, 0, 20)
+func (cr *CitizenRepository) GetAllCitizens(ctx context.Context) ([]models.Citizen, *apierrors.Error) {
+	users := make([]models.Citizen, 0, 20)
 
 	const query = `
 		SELECT
@@ -138,7 +138,7 @@ func (ur *UserRepository) GetAllUsers(ctx context.Context) ([]models.User, *apie
 		LIMIT 20
 	`
 
-	rows, err := ur.dbconn.Query(ctx, query)
+	rows, err := cr.dbconn.Query(ctx, query)
 	if err != nil {
 		log.Println(err.Error())
 		return users, apierrors.ErrorInternalServer
@@ -146,7 +146,7 @@ func (ur *UserRepository) GetAllUsers(ctx context.Context) ([]models.User, *apie
 	defer rows.Close()
 
 	for rows.Next() {
-		var user models.User
+		var user models.Citizen
 
 		err := rows.Scan(
 			&user.ID,
@@ -181,7 +181,7 @@ func (ur *UserRepository) GetAllUsers(ctx context.Context) ([]models.User, *apie
 	return users, nil
 }
 
-func (ur *UserRepository) GetUserByNIK(ctx context.Context, nik string) (models.User, *apierrors.Error) {
+func (cr *CitizenRepository) GetCitizenByNIK(ctx context.Context, nik string) (models.Citizen, *apierrors.Error) {
 	query := `
 		SELECT 
 			id,
@@ -196,8 +196,8 @@ func (ur *UserRepository) GetUserByNIK(ctx context.Context, nik string) (models.
 		FROM users
 		WHERE nik=$1
 	`
-	var user models.User
-	if err := ur.dbconn.QueryRow(ctx, query, nik).Scan(
+	var user models.Citizen
+	if err := cr.dbconn.QueryRow(ctx, query, nik).Scan(
 		&user.ID,
 		&user.Account.ID,
 		&user.Fullname,
@@ -210,15 +210,15 @@ func (ur *UserRepository) GetUserByNIK(ctx context.Context, nik string) (models.
 	); err != nil {
 		log.Println(err.Error())
 		if errors.Is(err, pgx.ErrNoRows) {
-			return models.User{}, apierrors.ErrorUserNotFound
+			return models.Citizen{}, apierrors.ErrorCitizenNotFound
 		}
-		return models.User{}, apierrors.ErrorInternalServer
+		return models.Citizen{}, apierrors.ErrorInternalServer
 
 	}
 	return user, nil
 }
 
-func (ur *UserRepository) UpdateUserByID(ctx context.Context, user models.User, id string) *apierrors.Error {
+func (cr *CitizenRepository) UpdateCitizenByID(ctx context.Context, user models.Citizen, id string) *apierrors.Error {
 	const query = `
 		UPDATE users
 		SET
@@ -231,7 +231,7 @@ func (ur *UserRepository) UpdateUserByID(ctx context.Context, user models.User, 
 		WHERE id = $6
 	`
 
-	tag, err := ur.dbconn.Exec(ctx, query,
+	tag, err := cr.dbconn.Exec(ctx, query,
 		user.Fullname,
 		user.Phone,
 		user.EmailDispatch,
@@ -245,26 +245,26 @@ func (ur *UserRepository) UpdateUserByID(ctx context.Context, user models.User, 
 	}
 
 	if tag.RowsAffected() == 0 {
-		return apierrors.ErrorUserNotFound
+		return apierrors.ErrorCitizenNotFound
 	}
 
 	return nil
 }
 
-func (ur *UserRepository) DeleteUserByID(ctx context.Context, id string) *apierrors.Error {
+func (cr *CitizenRepository) DeleteCitizenByID(ctx context.Context, id string) *apierrors.Error {
 	const query = `
 		DELETE FROM users
 		WHERE id = $1
 	`
 
-	tag, err := ur.dbconn.Exec(ctx, query, id)
+	tag, err := cr.dbconn.Exec(ctx, query, id)
 	if err != nil {
 		log.Println(err.Error())
 		return apierrors.ErrorInternalServer
 	}
 
 	if tag.RowsAffected() == 0 {
-		return apierrors.ErrorUserNotFound
+		return apierrors.ErrorCitizenNotFound
 	}
 
 	return nil

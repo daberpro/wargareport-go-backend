@@ -62,7 +62,7 @@ func (rr *ReportRepository) CreateReport(ctx context.Context, reportBody dtos.Re
 		reportBody.SMSAlert,
 		reportBody.ReportStatus,
 		reportBody.Category,
-		reportBody.UserId,
+		reportBody.CitizenId,
 		reportBody.Priority,
 	)
 	if err != nil {
@@ -159,9 +159,9 @@ func (rr *ReportRepository) GetAllReports(ctx context.Context) ([]models.Report,
 			&report.Category.Agency.Address,
 			&report.Category.Agency.AvgResponseTime,
 
-			&report.User.Fullname,
-			&report.User.Phone,
-			&report.User.NIK,
+			&report.Citizen.Fullname,
+			&report.Citizen.Phone,
+			&report.Citizen.NIK,
 
 			&report.Officer,
 			&report.Priority,
@@ -247,9 +247,9 @@ func (rr *ReportRepository) GetReportByID(ctx context.Context, id string) (model
 		&report.Category.Agency.Address,
 		&report.Category.Agency.AvgResponseTime,
 
-		&report.User.Fullname,
-		&report.User.Phone,
-		&report.User.NIK,
+		&report.Citizen.Fullname,
+		&report.Citizen.Phone,
+		&report.Citizen.NIK,
 
 		&report.Officer,
 		&report.Priority,
